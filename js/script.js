@@ -1687,37 +1687,27 @@
         } else {
           sorted.forEach(function (cust) {
             const custItems = cust.items || [];
-            custItems.forEach(function (item, idx) {
+            lines.push('');
+            lines.push('*No. ' + cust.no + '*');
+            custItems.forEach(function (item) {
               const split = getItemSplit(item);
-              const priceStr = formatRupiah(split.price);
-              let lineText = '';
+              lines.push('• ' + item.name + (split.mode === 'qr' ? ' *(QR)*' : '') + ' — ' + formatRupiah(split.price));
               if (split.mode === 'campur') {
-                lineText = item.name + ' - ' + priceStr + ' (QR: ' + formatRupiah(split.qr) + ' + Tunai: ' + formatRupiah(split.tunai) + ')';
-              } else if (split.mode === 'qr') {
-                lineText = item.name + ' *(QR)* - ' + priceStr;
-              } else {
-                lineText = item.name + ' - ' + priceStr;
-              }
-
-              if (idx === 0) {
-                lines.push(cust.no + '. ' + lineText);
-              } else {
-                const indent = ' '.repeat(String(cust.no).length + 2);
-                lines.push(indent + '• ' + lineText);
+                lines.push('   QR ' + formatRupiah(split.qr) + ' + Tunai ' + formatRupiah(split.tunai));
               }
             });
-            if (custItems.length > 1) {
-              const sub = getCustomerTotals(cust).total;
-              const indent = ' '.repeat(String(cust.no).length + 2);
-              lines.push(indent + '(Subtotal No. ' + cust.no + ': ' + formatRupiah(sub) + ')');
+            if (custItems.length > 1 && localStorage.getItem('wa_subtotal') !== '0') {
+              lines.push('Subtotal: *' + formatRupiah(getCustomerTotals(cust).total) + '*');
             }
           });
         }
+        lines.push('');
 
         if (el.chkIncludeRecapWA && el.chkIncludeRecapWA.checked && sorted.length > 0) {
           const recap = calculateProductRecap();
           lines.push('--------------------------------');
           lines.push('*REKAP PRODUK HARI INI*');
+          lines.push('');
           recap.forEach(function (r) {
             const tags = [];
             if (r.qrCount > 0) tags.push(r.qrCount + ' QR');
@@ -1728,8 +1718,10 @@
         }
 
         lines.push('--------------------------------');
+        lines.push('');
         lines.push('Total Tunai : ' + formatRupiah(totals.tunai));
         lines.push('Total QR (QRIS) : ' + formatRupiah(totals.qr));
+        lines.push('');
         lines.push('*TOTAL KESELURUHAN : ' + formatRupiah(totals.total) + '*');
         lines.push('Jumlah Pelanggan : ' + totals.customerCount + ' orang');
         lines.push('');
