@@ -68,20 +68,41 @@
   rekap.parentElement.before(label);
 })();
 
-// Tombol muat ulang untuk mengambil pembaruan aplikasi
+// Tarik ke bawah untuk muat ulang
 (function () {
-  const t = document.createElement('button');
-  t.type = 'button'; t.textContent = '⟳';
-  t.title = 'Muat ulang'; t.setAttribute('aria-label', 'Muat ulang aplikasi');
-  t.className = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 text-lg font-bold';
-  t.onclick = async () => {
-    t.disabled = true;
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      // Batasi 3 detik supaya tidak menggantung saat sinyal jelek
-      if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 3000))]);
-    } catch (e) { /* offline: tetap muat ulang */ }
-    location.reload();
-  };
-  document.getElementById('btnOpenSettings').before(t);
+  const info = document.createElement('div');
+  info.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:40;background:#047857;color:#fff;border-radius:99px;padding:6px 14px;font-size:12px;font-weight:700;display:none';
+  document.body.appendChild(info);
+  let x = 0, y = null, jarak = 0;
+  function diPuncak(el) {
+    for (; el; el = el.parentElement) if (el.scrollTop > 0) return false;
+    return true;
+  }
+  function batal() { y = null; jarak = 0; info.style.display = 'none'; }
+  document.addEventListener('touchstart', (e) => {
+    batal();
+    // Tidak berlaku di jendela pop-up dan keypad
+    if (e.touches.length !== 1 || e.target.closest('.fixed, textarea') || !diPuncak(e.target)) return;
+    x = e.touches[0].clientX; y = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (y === null) return;
+    const dy = e.touches[0].clientY - y, dx = Math.abs(e.touches[0].clientX - x);
+    jarak = dy > dx * 2 ? dy : 0;
+    info.style.display = jarak > 40 ? 'block' : 'none';
+    info.textContent = jarak > 130 ? 'Lepas untuk muat ulang' : 'Tarik lagi…';
+  }, { passive: true });
+  document.addEventListener('touchcancel', batal);
+  document.addEventListener('touchend', () => {
+    const muat = jarak > 130;
+    batal();
+    if (muat) location.reload();
+  });
+})();
+
+// Daftar tunda diletakkan di bawah form Kasir
+(function () {
+  const bar = document.getElementById('heldCustomersBar');
+  document.getElementById('halKasir').appendChild(bar);
+  bar.style.marginTop = '8px';
 })();
