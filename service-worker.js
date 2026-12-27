@@ -2,12 +2,13 @@
 // dan menyimpan salinan sumber daya eksternal (Tailwind, font) saat pertama kali online
 // supaya aplikasi tetap bisa dibuka walau sedang offline.
 
-const CACHE_NAME = 'catatan-penjualan-cache-v5';
+const CACHE_NAME = 'catatan-penjualan-cache-v6';
 
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
+  './halaman.css',
   './js/01-header.js',
   './js/02-ringkasan.js',
   './js/03-form-transaksi.js',
