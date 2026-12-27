@@ -2,7 +2,7 @@
 // dan menyimpan salinan sumber daya eksternal (Tailwind, font) saat pertama kali online
 // supaya aplikasi tetap bisa dibuka walau sedang offline.
 
-const CACHE_NAME = 'catatan-penjualan-cache-v3';
+const CACHE_NAME = 'catatan-penjualan-cache-v4';
 
 const APP_SHELL = [
   './',
@@ -23,10 +23,10 @@ const APP_SHELL = [
   './js/12-halaman.js',
   './js/daftar-sw.js',
   './manifest.json',
-  './icon-32.png',
-  './icon-180.png',
-  './icon-192.png',
-  './icon-512.png'
+  './icon/icon-32.png',
+  './icon/icon-180.png',
+  './icon/icon-192.png',
+  './icon/icon-512.png'
 ];
 
 self.addEventListener('install', function (event) {
