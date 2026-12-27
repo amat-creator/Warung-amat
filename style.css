@@ -53,3 +53,65 @@
         border: 1px solid #cbd5e1 !important;
       }
     }
+
+/* ==================== KEYPAD RUPIAH KUSTOM ==================== */
+#numKeypad {
+  animation: keypadFadeIn 0.15s ease-out both;
+}
+
+#numKeypad > div:last-child {
+  animation: keypadSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes keypadFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes keypadSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.keypad-btn {
+  height: 3rem;
+  border-radius: 0.875rem;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.keypad-btn:active {
+  transform: scale(0.95);
+  background-color: #e2e8f0;
+}
+
+.keypad-btn-muted {
+  background-color: #e2e8f0;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.keypad-btn-danger {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.keypad-btn-danger:active {
+  background-color: #fecaca;
+}
+
+/* Input yang dibuka lewat keypad kustom: tampil seperti biasa walau readonly */
+input.rupiah-keypad-input[readonly] {
+  background-color: #ffffff;
+}
+
+input.rupiah-keypad-input.keypad-active {
+  box-shadow: 0 0 0 2px #10b981;
+}

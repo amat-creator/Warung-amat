@@ -443,7 +443,14 @@
         catalogSearchQuery: '',
         editingProductId: null,
         editContext: null,
-        confirmAction: null
+        confirmAction: null,
+
+        // Jumlah Beli (Qty) pada form Catat Transaksi
+        qty: 1,
+        qtyUnitPrice: 0,
+
+        // Keypad rupiah kustom (pengganti keyboard HP)
+        keypadTarget: null
       };
 
       const el = {
@@ -498,6 +505,21 @@
         btnFixBigPrice: document.getElementById('btnFixBigPrice'),
         hargaCalcButtons: document.getElementById('hargaCalcButtons'),
         quickPriceChips: document.getElementById('quickPriceChips'),
+
+        // Jumlah Beli (Qty)
+        qtySection: document.getElementById('qtySection'),
+        qtySubtotalText: document.getElementById('qtySubtotalText'),
+        qtyValueBox: document.getElementById('qtyValueBox'),
+        btnQtyMinus: document.getElementById('btnQtyMinus'),
+        btnQtyPlus: document.getElementById('btnQtyPlus'),
+        qtyQuickChips: document.getElementById('qtyQuickChips'),
+
+        // Keypad rupiah kustom
+        numKeypad: document.getElementById('numKeypad'),
+        numKeypadBackdrop: document.getElementById('numKeypadBackdrop'),
+        numKeypadLabel: document.getElementById('numKeypadLabel'),
+        numKeypadGrid: document.getElementById('numKeypadGrid'),
+        btnKeypadDone: document.getElementById('btnKeypadDone'),
 
         // Metode bayar
         btnPayTunai: document.getElementById('btnPayTunai'),
@@ -972,9 +994,11 @@
         if (action === 'clear') {
           el.inputHarga.value = '';
           el.hargaBigWarn.classList.add('hidden');
+          resetQty();
         } else if (action === '500') {
           const cur = parseSmartPrice(el.inputHarga.value);
           setSmartPriceInput(el.inputHarga, cur + 500);
+          captureQtyBaseFromHarga();
         } else if (action === '000' || action === '00') {
           const digits = el.inputHarga.value.replace(/\D/g, '');
           if (!digits || digits === '0') {
@@ -985,6 +1009,7 @@
           const combined = parseInt(digits + action, 10);
           if (!isNaN(combined)) {
             setSmartPriceInput(el.inputHarga, combined, false);
+            captureQtyBaseFromHarga();
           }
         }
 
@@ -1362,7 +1387,7 @@
             : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900';
           return '' +
             '<button type="button" data-prod-id="' + escapeHTML(p.id) + '" ' +
-            'class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border ' + chipStyle + ' text-[11px] font-semibold transition active:scale-95">' +
+            'class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border ' + chipStyle + ' text-[11px] font-semibold transition active:scale-95">' +
               '<span class="max-w-[120px] truncate">' + escapeHTML(p.name) + '</span>' +
               '<span class="opacity-80 tabular-nums">&bull; ' + escapeHTML(formatNumber(p.price)) + '</span>' +
             '</button>';
@@ -1836,6 +1861,7 @@
         el.inputMixQR.value = '';
         el.inputMixTunai.value = '';
         state.mixLastEdited = 'qr';
+        resetQty();
         hideProductSuggestions();
 
         if (advanceToNextCustomer) {
@@ -2274,6 +2300,7 @@
         el.inputProduk.value = name || '';
         el.btnClearProduk.classList.toggle('hidden', !el.inputProduk.value);
         setSmartPriceInput(el.inputHarga, price);
+        captureQtyBaseFromHarga();
         hideProductSuggestions();
         renderQuickProductChips();
         updateHargaPreviewAndWarning();
@@ -2282,6 +2309,109 @@
         }
         renderChangeCalcInForm();
         el.inputHarga.focus();
+      }
+
+      /* ---------------------------------------------------------------
+         9B. JUMLAH BELI (QTY) — mengalikan harga satuan secara otomatis
+      ---------------------------------------------------------------- */
+      // Dipanggil setiap kali harga di-set dari AKSI LAIN (ketik, pilih produk,
+      // tombol +500/+000/+00, harga cepat, dsb) supaya qty kembali ke x1 dan
+      // nilai yang baru itu dianggap "harga satuan" yang baru.
+      function captureQtyBaseFromHarga() {
+        state.qty = 1;
+        state.qtyUnitPrice = parseSmartPrice(el.inputHarga.value);
+        updateQtyUI();
+      }
+
+      function resetQty() {
+        state.qty = 1;
+        state.qtyUnitPrice = 0;
+        updateQtyUI();
+      }
+
+      function updateQtyUI() {
+        if (!el.qtyValueBox) return;
+        el.qtyValueBox.textContent = String(state.qty);
+
+        const chips = el.qtyQuickChips ? el.qtyQuickChips.querySelectorAll('[data-qty]') : [];
+        chips.forEach(function (chip) {
+          const isActive = parseInt(chip.dataset.qty, 10) === state.qty;
+          chip.classList.toggle('bg-violet-600', isActive);
+          chip.classList.toggle('text-white', isActive);
+          chip.classList.toggle('border-violet-600', isActive);
+          chip.classList.toggle('bg-white', !isActive);
+          chip.classList.toggle('text-violet-800', !isActive);
+        });
+
+        if (state.qty > 1 && state.qtyUnitPrice > 0) {
+          el.qtySubtotalText.innerHTML = formatRupiah(state.qtyUnitPrice) + ' &times; ' + state.qty + ' = ' + formatRupiah(state.qtyUnitPrice * state.qty);
+          el.qtySubtotalText.classList.remove('hidden');
+        } else {
+          el.qtySubtotalText.classList.add('hidden');
+        }
+      }
+
+      function setQty(newQty) {
+        const q = Math.max(1, Math.min(999, Math.round(Number(newQty) || 1)));
+        // Bila belum ada harga satuan tersimpan, pakai nilai yang sedang tampil sekarang sebagai dasar
+        if (state.qtyUnitPrice <= 0) {
+          state.qtyUnitPrice = parseSmartPrice(el.inputHarga.value);
+        }
+        state.qty = q;
+        const total = state.qtyUnitPrice * q;
+        setSmartPriceInput(el.inputHarga, total);
+        updateQtyUI();
+        updateHargaPreviewAndWarning();
+        if (state.selectedPayment === 'campur') {
+          syncMixInputs(total, el.inputMixQR, el.inputMixTunai, el.mixHelperText, 'total');
+        }
+        renderChangeCalcInForm();
+      }
+
+      /* ---------------------------------------------------------------
+         9C. KEYPAD RUPIAH KUSTOM (PENGGANTI KEYBOARD BAWAAN HP)
+      ---------------------------------------------------------------- */
+      const KEYPAD_LABELS = {
+        inputHarga: 'Harga barang (per satuan)',
+        inputMixQR: 'Nominal dibayar QR',
+        inputMixTunai: 'Nominal dibayar Tunai',
+        inputCashReceived: 'Uang diterima pembeli',
+        changeModalCashInput: 'Uang diterima pembeli',
+        prodPriceInput: 'Harga produk',
+        editHarga: 'Harga barang',
+        editMixQR: 'Nominal dibayar QR',
+        editMixTunai: 'Nominal dibayar Tunai'
+      };
+
+      function openKeypad(inputEl) {
+        if (!inputEl || !el.numKeypad) return;
+        if (state.keypadTarget) state.keypadTarget.classList.remove('keypad-active');
+        state.keypadTarget = inputEl;
+        inputEl.classList.add('keypad-active');
+        el.numKeypadLabel.textContent = KEYPAD_LABELS[inputEl.id] || 'Masukkan nominal';
+        el.numKeypad.classList.remove('hidden');
+      }
+
+      function closeKeypad() {
+        if (state.keypadTarget) {
+          state.keypadTarget.classList.remove('keypad-active');
+          state.keypadTarget.blur();
+        }
+        state.keypadTarget = null;
+        if (el.numKeypad) el.numKeypad.classList.add('hidden');
+      }
+
+      function keypadPressKey(key) {
+        const target = state.keypadTarget;
+        if (!target) return;
+        if (key === 'clear') {
+          target.value = '';
+        } else if (key === 'backspace') {
+          target.value = target.value.slice(0, -1);
+        } else {
+          target.value = target.value + key;
+        }
+        target.dispatchEvent(new Event('input', { bubbles: true }));
       }
 
       /* ---------------------------------------------------------------
@@ -2303,6 +2433,7 @@
           const fixed = parseInt(el.btnFixBigPrice.dataset.fixPrice, 10) || 0;
           if (fixed > 0) {
             setSmartPriceInput(el.inputHarga, fixed);
+            captureQtyBaseFromHarga();
             updateHargaPreviewAndWarning();
             if (state.selectedPayment === 'campur') {
               syncMixInputs(fixed, el.inputMixQR, el.inputMixTunai, el.mixHelperText, 'total');
@@ -2357,11 +2488,25 @@
         el.inputHarga.addEventListener('input', function () {
           clearFormError();
           formatPriceInputLive(el.inputHarga);
+          captureQtyBaseFromHarga();
           updateHargaPreviewAndWarning();
           if (state.selectedPayment === 'campur') {
             syncMixInputs(parseSmartPrice(el.inputHarga.value), el.inputMixQR, el.inputMixTunai, el.mixHelperText, 'total');
           }
           renderChangeCalcInForm();
+        });
+
+        // Kontrol Jumlah Beli (Qty): - / + / chip cepat ×1..×12
+        el.btnQtyMinus.addEventListener('click', function () {
+          setQty(state.qty - 1);
+        });
+        el.btnQtyPlus.addEventListener('click', function () {
+          setQty(state.qty + 1);
+        });
+        el.qtyQuickChips.addEventListener('click', function (e) {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-qty]') : null;
+          if (!btn) return;
+          setQty(parseInt(btn.dataset.qty, 10) || 1);
         });
 
         document.addEventListener('click', function (e) {
@@ -2402,6 +2547,7 @@
           if (!btn) return;
           const val = parseInt(btn.dataset.price, 10) || 0;
           setSmartPriceInput(el.inputHarga, val);
+          captureQtyBaseFromHarga();
           clearFormError();
           updateHargaPreviewAndWarning();
           if (state.selectedPayment === 'campur') {
@@ -2830,10 +2976,24 @@
           if (typeof fn === 'function') fn();
         });
 
+        // Keypad rupiah kustom: buka saat kolom rupiah mana pun disentuh
+        document.querySelectorAll('.rupiah-keypad-input').forEach(function (inputEl) {
+          inputEl.addEventListener('focus', function () { openKeypad(inputEl); });
+          inputEl.addEventListener('click', function () { openKeypad(inputEl); });
+        });
+        el.numKeypadGrid.addEventListener('click', function (e) {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-key]') : null;
+          if (!btn) return;
+          keypadPressKey(btn.dataset.key);
+        });
+        el.btnKeypadDone.addEventListener('click', closeKeypad);
+        el.numKeypadBackdrop.addEventListener('click', closeKeypad);
+
         // Pintasan tombol Escape
         document.addEventListener('keydown', function (e) {
           if (e.key !== 'Escape') return;
-          if (!el.confirmModal.classList.contains('hidden')) closeConfirm();
+          if (!el.numKeypad.classList.contains('hidden')) closeKeypad();
+          else if (!el.confirmModal.classList.contains('hidden')) closeConfirm();
           else if (!el.changeModal.classList.contains('hidden')) closeChangeModal();
           else if (!el.editModal.classList.contains('hidden')) closeEditModal();
           else if (!el.productsModal.classList.contains('hidden')) closeProductsModal();
