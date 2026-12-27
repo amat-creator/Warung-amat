@@ -33,25 +33,8 @@
   buka('kasir');
 })();
 
-// Tampilan pesan seperti di WhatsApp
-(function () {
-  const teks = document.getElementById('waPreviewText');
-  const kotak = document.createElement('div');
-  kotak.style.cssText = 'white-space:pre-wrap;background:#d9fdd3;color:#111b21;border-radius:12px;padding:12px;font-size:14px;line-height:1.5;margin-bottom:8px;max-height:45vh;overflow-y:auto';
-  teks.parentElement.insertBefore(kotak, teks);
-  function tampil() {
-    kotak.innerHTML = teks.value
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/_(Keterangan:.*)_/g, '<i>$1</i>')
-      .replace(/\*\(QR\)\*/g, '<b>(QR)</b>')
-      .replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
-  }
-  teks.addEventListener('input', tampil);
-  ['btnOpenWA', 'chkIncludeRecapWA'].forEach((id) => {
-    const t = document.getElementById(id);
-    t.addEventListener(id === 'btnOpenWA' ? 'click' : 'change', () => setTimeout(tampil));
-  });
-})();
+// Pratinjau disembunyikan; teks tetap dibuat untuk dikirim
+document.getElementById('waPreviewText').parentElement.style.display = 'none';
 
 // Saklar subtotal per pelanggan di pesan WhatsApp (total akhir selalu tampil)
 (function () {
