@@ -67,3 +67,21 @@
   };
   rekap.parentElement.before(label);
 })();
+
+// Tombol muat ulang untuk mengambil pembaruan aplikasi
+(function () {
+  const t = document.createElement('button');
+  t.type = 'button'; t.textContent = '⟳';
+  t.title = 'Muat ulang'; t.setAttribute('aria-label', 'Muat ulang aplikasi');
+  t.className = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 text-lg font-bold';
+  t.onclick = async () => {
+    t.disabled = true;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      // Batasi 3 detik supaya tidak menggantung saat sinyal jelek
+      if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 3000))]);
+    } catch (e) { /* offline: tetap muat ulang */ }
+    location.reload();
+  };
+  document.getElementById('btnOpenSettings').before(t);
+})();
