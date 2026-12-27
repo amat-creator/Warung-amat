@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catatan Penjualan &amp; Laporan WhatsApp (QRIS)</title>
+  <title>amat warung &ndash; Catatan Penjualan &amp; Laporan WhatsApp (QRIS)</title>
   <!-- Memuat Tailwind CSS untuk tata letak responsif dan modern -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Inter untuk keterbacaan angka dan teks yang rapi -->
@@ -17,14 +17,6 @@
   <link rel="apple-touch-icon" href="icon-180.png">
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-200 selection:text-emerald-900">
-
-  <!-- ==================== SPLASH SCREEN (ANIMASI SAAT MASUK APLIKASI) ==================== -->
-  <div id="splashScreen" class="no-print" aria-hidden="true">
-    <div class="splash-glow"></div>
-    <img src="icon-512.png" alt="" class="splash-photo" />
-    <p class="splash-title">amat Bajualan</p>
-    <p class="splash-subtitle">Menyiapkan catatan penjualan...</p>
-  </div>
 
   <!-- ==================== HEADER ATAS ==================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
@@ -749,29 +741,6 @@
         });
       });
     }
-
-    // Sembunyikan splash screen setelah halaman siap
-    (function () {
-      const splash = document.getElementById('splashScreen');
-      if (!splash) return;
-      const MIN_SHOW_MS = 1300;
-      const start = Date.now();
-      function hideSplash() {
-        const elapsed = Date.now() - start;
-        const wait = Math.max(0, MIN_SHOW_MS - elapsed);
-        setTimeout(function () {
-          splash.classList.add('splash-hide');
-          setTimeout(function () {
-            splash.remove();
-          }, 500);
-        }, wait);
-      }
-      if (document.readyState === 'complete') {
-        hideSplash();
-      } else {
-        window.addEventListener('load', hideSplash);
-      }
-    })();
   </script>
 </body>
 </html>

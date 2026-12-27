@@ -1,10 +1,10 @@
 {
-  "name": "Catatan Penjualan & Laporan WhatsApp (QRIS)",
-  "short_name": "amat Bajualan",
+  "name": "amat warung - Catatan Penjualan & Laporan WhatsApp (QRIS)",
+  "short_name": "amat warung",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#052e22",
+  "background_color": "#f1f5f9",
   "theme_color": "#059669",
   "orientation": "portrait-primary",
   "icons": [
