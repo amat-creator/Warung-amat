@@ -2,7 +2,7 @@
 // dan menyimpan salinan sumber daya eksternal (Tailwind, font) saat pertama kali online
 // supaya aplikasi tetap bisa dibuka walau sedang offline.
 
-const CACHE_NAME = 'catatan-penjualan-cache-v4';
+const CACHE_NAME = 'catatan-penjualan-cache-v5';
 
 const APP_SHELL = [
   './',
@@ -52,41 +52,24 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+// Ambil dari internet dulu; simpanan dipakai hanya saat offline
 self.addEventListener('fetch', function (event) {
   const req = event.request;
-
-  // Hanya tangani permintaan GET
   if (req.method !== 'GET') return;
+  const milikSendiri = new URL(req.url).origin === self.location.origin;
 
   event.respondWith(
-    caches.match(req).then(function (cached) {
-      if (cached) {
-        // Untuk file aplikasi sendiri: pakai cache dulu, lalu perbarui cache di latar belakang.
-        const fetchPromise = fetch(req).then(function (networkResponse) {
-          if (networkResponse && networkResponse.ok) {
-            caches.open(CACHE_NAME).then(function (cache) {
-              cache.put(req, networkResponse.clone());
-            });
-          }
-          return networkResponse;
-        }).catch(function () { return cached; });
-        return cached || fetchPromise;
+    fetch(req, milikSendiri ? { cache: 'no-cache' } : undefined).then(function (res) {
+      if (res.ok || res.type === 'opaque') {
+        const salinan = res.clone();
+        caches.open(CACHE_NAME).then(function (cache) { cache.put(req, salinan); });
       }
-
-      // Belum ada di cache (mis. CDN Tailwind / Google Fonts saat online pertama kali):
-      // ambil dari jaringan, lalu simpan ke cache untuk dipakai saat offline nanti.
-      return fetch(req).then(function (networkResponse) {
-        if (networkResponse && networkResponse.ok) {
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(req, networkResponse.clone());
-          });
-        }
-        return networkResponse;
-      }).catch(function () {
-        // Offline dan tidak ada di cache (mis. CDN belum pernah dimuat).
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (cached) {
+        if (cached) return cached;
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return Response.error();
       });
     })
   );
