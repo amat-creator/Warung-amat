@@ -114,3 +114,23 @@ document.getElementById('ledgerContainer').addEventListener('click', (e) => {
   const blok = e.target.closest('.blok');
   if (blok) blok.classList.toggle('buka');
 });
+
+// Keypad: tampilkan harga yang sedang diketik dan harga terakhir
+(function () {
+  const pad = document.getElementById('numKeypad'), label = document.getElementById('numKeypadLabel');
+  const info = document.createElement('div');
+  info.style.cssText = 'text-align:center;margin-bottom:10px';
+  info.innerHTML = '<div style="font-size:32px;font-weight:800;color:#047857"></div><div style="font-size:13px;color:#475569"></div>';
+  label.parentElement.after(info);
+  function tampil() {
+    const w = window.warung, t = document.querySelector('.keypad-active');
+    if (!w || !t) return;
+    info.firstChild.textContent = w.rp(w.angka(t.value) || 0);
+    const nama = document.getElementById('inputProduk').value.trim();
+    const p = t.id === 'inputHarga' && w.state.products.find((x) => w.kunci(x.name) === w.kunci(nama));
+    info.lastChild.textContent = p ? p.name + (p.price > 0 ? ' · harga terakhir ' + w.rp(p.price) : '') : '';
+  }
+  new MutationObserver(tampil).observe(pad, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(tampil).observe(label, { childList: true, characterData: true, subtree: true });
+  document.addEventListener('input', tampil);
+})();

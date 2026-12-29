@@ -1691,7 +1691,7 @@
       }
       window.warung = {
         state: state, rp: formatRupiah, esc: escapeHTML, kunci: normalizeProductKey,
-        daftarBerubah: daftarBerubah, label: labelBarang, konfirmasi: openConfirm,
+        daftarBerubah: daftarBerubah, angka: parseSmartPrice, label: labelBarang, konfirmasi: openConfirm,
         simpan: function () { persistProducts(); renderAll(); }
       };
 
