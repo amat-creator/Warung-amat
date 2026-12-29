@@ -89,3 +89,21 @@ document.getElementById('waPreviewText').parentElement.style.display = 'none';
   document.getElementById('halKasir').appendChild(bar);
   bar.style.marginTop = '8px';
 })();
+
+// Tombol Kosongkan isian dan Batalkan yang terakhir
+(function () {
+  const form = document.getElementById('entryForm');
+  const baris = document.createElement('div');
+  baris.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+  const kelas = 'py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600';
+  baris.innerHTML = '<button type="button" id="btnKosongkan" class="' + kelas + '">↺ Kosongkan isian</button><button type="button" id="btnUndo" class="' + kelas + '">⤺ Batalkan terakhir</button>';
+  form.insertBefore(baris, document.getElementById('btnLainnya'));
+  document.getElementById('btnKosongkan').onclick = () => {
+    document.getElementById('btnClearProduk').click();
+    ['inputHarga', 'inputMixQR', 'inputMixTunai'].forEach((id) => {
+      const i = document.getElementById(id);
+      i.value = '';
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+})();

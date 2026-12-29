@@ -1642,6 +1642,7 @@
               '<div class="min-w-0 flex-1">' +
                 '<p class="text-xs sm:text-sm font-bold text-slate-900 truncate">' + escapeHTML(p.name) + '</p>' +
                 '<p class="text-[11px] text-emerald-700 font-semibold tabular-nums">' + formatRupiah(p.price) + ' <span class="text-slate-400 font-normal">&bull; dipakai ' + (p.usageCount || 0) + '&times;</span></p>' +
+                '<button type="button" data-var="' + escapeHTML(p.name) + '" class="mt-1 px-2 py-0.5 rounded-md border border-slate-300 text-[10px] font-bold text-slate-600">' + (hargaBerubah(p.name) ? 'Harga berubah' : 'Harga tetap') + '</button>' +
               '</div>' +
               '<div class="flex items-center gap-1 shrink-0">' +
                 '<button type="button" data-catalog-action="use" data-id="' + escapeHTML(p.id) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Pakai</button>' +
@@ -1829,7 +1830,7 @@
 
         const wasHeld = Boolean(targetCustomer.hold);
         targetCustomer.items.push({
-          id: createId('item'),
+          id: (idTerakhir = createId('item')),
           name: productVal,
           price: priceVal,
           payment: state.selectedPayment,
@@ -1912,7 +1913,7 @@
             targetCustomer.hold = true;
           }
           targetCustomer.items.push({
-            id: createId('item'),
+            id: (idTerakhir = createId('item')),
             name: productVal,
             price: priceVal,
             payment: state.selectedPayment,
@@ -2300,8 +2301,37 @@
           syncMixInputs(parseSmartPrice(el.inputHarga.value), el.inputMixQR, el.inputMixTunai, el.mixHelperText, 'total');
         }
         renderChangeCalcInForm();
-        el.inputHarga.focus();
+        if (hargaBerubah(name)) {
+          el.inputHarga.value = '';
+          resetQty();
+          updateHargaPreviewAndWarning();
+        }
+        if (!el.inputHarga.value) el.inputHarga.focus();
       }
+
+      function daftarBerubah() {
+        try { return JSON.parse(localStorage.getItem('harga_berubah')) || []; } catch (e) { return []; }
+      }
+      function hargaBerubah(name) { return daftarBerubah().indexOf(normalizeProductKey(name || '')) !== -1; }
+      document.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-var]');
+        if (!b) return;
+        const key = normalizeProductKey(b.dataset.var);
+        const list = daftarBerubah();
+        const i = list.indexOf(key);
+        if (i === -1) list.push(key); else list.splice(i, 1);
+        localStorage.setItem('harga_berubah', JSON.stringify(list));
+        b.textContent = i === -1 ? 'Harga berubah' : 'Harga tetap';
+      });
+
+      // Batalkan barang yang terakhir disimpan (tetap minta konfirmasi)
+      let idTerakhir = null;
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('#btnUndo')) return;
+        const cust = state.customers.find(function (c) { return c.items.some(function (i) { return i.id === idTerakhir; }); });
+        if (!cust) { showToast('Belum ada simpanan baru yang bisa dibatalkan.', 'info'); return; }
+        deleteItem(cust.id, idTerakhir);
+      });
 
       /* ---------------------------------------------------------------
          9B. JUMLAH BELI (QTY) — mengalikan harga satuan secara otomatis
