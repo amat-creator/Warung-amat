@@ -27,3 +27,21 @@
 #menuBawah button.aktif { color: #047857; background: #ecfdf5; }
 @media print { #menuBawah { display: none; } }
 #quickProductsList button { font-size: 13px; padding: .5rem .75rem; }
+
+/* Riwayat model tabel */
+#ledgerContainer .baris { padding: 0; gap: 0; border: 0; border-bottom: 1px solid #cbd5e1; align-items: stretch; }
+#ledgerContainer .baris > * { padding: 5px 8px; }
+#ledgerContainer .baris > * + * { border-left: 1px solid #cbd5e1; }
+#ledgerContainer .blok { border-bottom: 2px solid #64748b; cursor: pointer; }
+#ledgerContainer .blok:not(.buka) .aksi, #ledgerContainer .blok:not(.buka) .kaki > div { display: none; }
+#ledgerContainer .blok:not(.buka):not(.banyak) .kaki { display: none; }
+#ledgerContainer .blok:not(.buka) .kaki { justify-content: flex-end; padding-top: 3px; padding-bottom: 3px; }
+
+/* Pesanan terakhir di Kasir */
+#pesananKini { background: #064e3b; color: #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+#pesananKini[hidden] { display: none; }
+#pesananKini .kepala { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+#pesananKini .kepala strong { font-size: 28px; }
+#pesananKini .isi { max-height: 4.5rem; overflow-y: auto; font-size: 13px; }
+#pesananKini .isi div { display: flex; justify-content: space-between; gap: 8px; }
+#pesananKini button { width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; background: #fbbf24; color: #111827; font-weight: 800; font-size: 13px; }
