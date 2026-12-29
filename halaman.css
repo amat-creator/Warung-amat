@@ -45,3 +45,19 @@
 #pesananKini .isi { max-height: 4.5rem; overflow-y: auto; font-size: 13px; }
 #pesananKini .isi div { display: flex; justify-content: space-between; gap: 8px; }
 #pesananKini button { width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; background: #fbbf24; color: #111827; font-weight: 800; font-size: 13px; }
+
+/* Halaman Produk & arsip */
+#menuBawah { grid-template-columns: repeat(3, 1fr); }
+body:not([data-hal="produk"]) #halProduk, body[data-hal="produk"] :is(#halKasir, #halRiwayat, #ringkasan, #heldCustomersBar) { display: none; }
+#halProduk { width: 100%; max-width: 32rem; margin: 0 auto; }
+#halProduk .tab, #halProduk .alat { display: flex; gap: 6px; margin-bottom: 8px; }
+#halProduk button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; }
+#halProduk button[hidden] { display: none; }
+#halProduk .tab button { flex: 1; }
+#halProduk .tab button.aktif { background: #047857; color: #fff; }
+#cariProduk { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; }
+.brg { display: flex; align-items: center; gap: 6px; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 6px 8px; font-size: 13px; }
+.brg span { flex: 1; min-width: 0; font-weight: 700; }
+.brg small { display: block; font-weight: 400; color: #64748b; }
+#arsip { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; font-size: 12px; flex-shrink: 0; }
+#arsip > div { max-height: 40vh; overflow-y: auto; }
