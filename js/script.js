@@ -1380,7 +1380,7 @@
           return;
         }
 
-        el.quickProductsList.innerHTML = matches.map(function (entry) {
+        const chip = function (entry) {
           const p = entry.product;
           const chipStyle = entry.isSimilar
             ? 'border-amber-200 bg-amber-50/80 hover:bg-amber-100 text-amber-900'
@@ -1391,6 +1391,11 @@
               '<span class="max-w-[120px] truncate">' + escapeHTML(p.name) + '</span>' +
               '<span class="opacity-80 tabular-nums">&bull; ' + escapeHTML(formatNumber(p.price)) + '</span>' +
             '</button>';
+        };
+        el.quickProductsList.style.cssText = 'display:block';
+        el.quickProductsList.innerHTML = [['Harga Tetap', false], ['Harga Berubah', true]].map(function (g) {
+          const isi = matches.filter(function (m) { return hargaBerubah(m.product.name) === g[1]; });
+          return isi.length ? '<p class="text-[10px] font-bold text-slate-500 mt-1">' + g[0] + '</p><div class="flex gap-1.5 overflow-x-auto py-1">' + isi.map(chip).join('') + '</div>' : '';
         }).join('');
       }
 
@@ -1517,7 +1522,7 @@
                   '</div>' +
                   '<div class="col-span-6 sm:col-span-7 min-w-0">' +
                     '<div class="flex flex-wrap items-center gap-1.5">' +
-                      '<span class="text-xs sm:text-sm font-semibold text-slate-900 break-words">' + escapeHTML(item.name) + '</span>' +
+                      '<span class="text-xs sm:text-sm font-semibold text-slate-900 break-words">' + escapeHTML(labelBarang(item)) + '</span>' +
                       (isFullQR
                         ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold tracking-wide" title="Pembayaran lewat QRIS">QR</span>'
                         : '') +
@@ -1672,12 +1677,26 @@
         const t = getCustomerTotals(cust);
         box.innerHTML = '<div class="kepala"><span>No. ' + cust.no + ' &bull; ' + cust.items.length + ' barang</span><strong>' + formatRupiah(t.total) + '</strong></div>' +
           '<div class="isi">' + cust.items.slice().reverse().map(function (i) {
-            return '<div><span>' + escapeHTML(i.name) + '</span><b>' + formatRupiah(i.price) + '</b></div>';
+            return '<div><span>' + escapeHTML(labelBarang(i)) + '</span><b>' + formatRupiah(i.price) + '</b></div>';
           }).join('') + '</div>' +
           (t.tunai > 0 ? '<button type="button" data-bayar="' + escapeHTML(cust.id) + '">&#128181; Terima uang / Kembalian</button>' : '');
       }
 
+      function jumlahBarang(total) {
+        const q = state.qty, u = state.qtyUnitPrice;
+        return q > 1 && u * q === total ? { qty: q, unit: u } : { qty: 1, unit: total };
+      }
+      function labelBarang(i) {
+        return i.qty > 1 && i.unit * i.qty === i.price ? i.name + ' (' + i.qty + ' \u00d7 ' + formatNumber(i.unit) + ')' : i.name;
+      }
+      window.warung = {
+        state: state, rp: formatRupiah, esc: escapeHTML, kunci: normalizeProductKey,
+        daftarBerubah: daftarBerubah, label: labelBarang, konfirmasi: openConfirm,
+        simpan: function () { persistProducts(); renderAll(); }
+      };
+
       function renderAll() {
+        setTimeout(function () { document.dispatchEvent(new Event('warung:render')); });
         updateHeaderDisplay();
         updateAutoThousandUI();
         renderSummaryStats();
@@ -1717,7 +1736,7 @@
             lines.push('*No. ' + cust.no + '*');
             custItems.forEach(function (item) {
               const split = getItemSplit(item);
-              lines.push('• ' + item.name + (split.mode === 'qr' ? ' *(QR)*' : '') + ' — ' + formatRupiah(split.price));
+              lines.push('• ' + labelBarang(item) + (split.mode === 'qr' ? ' *(QR)*' : '') + ' — ' + formatRupiah(split.price));
               if (split.mode === 'campur') {
                 lines.push('   QR ' + formatRupiah(split.qr) + ' + Tunai ' + formatRupiah(split.tunai));
               }
@@ -1857,7 +1876,7 @@
         targetCustomer.items.push({
           id: (idTerakhir = createId('item')),
           name: productVal,
-          price: priceVal,
+          price: priceVal, ...jumlahBarang(priceVal),
           payment: state.selectedPayment,
           qrAmount: qrAmount
         });
@@ -1871,7 +1890,7 @@
         persistCustomers();
 
         const autoSave = el.chkAutoSaveProduct ? el.chkAutoSaveProduct.checked : true;
-        const isBrandNewProduct = autoSave ? upsertSavedProduct(productVal, priceVal, true) : false;
+        const isBrandNewProduct = autoSave ? upsertSavedProduct(productVal, jumlahBarang(priceVal).unit, true) : false;
 
         el.inputProduk.value = '';
         el.btnClearProduk.classList.add('hidden');
@@ -1940,7 +1959,7 @@
           targetCustomer.items.push({
             id: (idTerakhir = createId('item')),
             name: productVal,
-            price: priceVal,
+            price: priceVal, ...jumlahBarang(priceVal),
             payment: state.selectedPayment,
             qrAmount: state.selectedPayment === 'qr' ? priceVal : (state.selectedPayment === 'campur' ? qrInputVal : 0)
           });
@@ -1949,7 +1968,7 @@
           persistCustomers();
 
           const autoSave = el.chkAutoSaveProduct ? el.chkAutoSaveProduct.checked : true;
-          if (autoSave) upsertSavedProduct(productVal, priceVal, true);
+          if (autoSave) upsertSavedProduct(productVal, jumlahBarang(priceVal).unit, true);
 
           const nextNo = getNextNo();
           el.inputProduk.value = '';
@@ -2266,6 +2285,13 @@
           'Mulai Catatan Hari Baru?',
           'Semua transaksi yang sedang tampil akan dikosongkan dan nomor urutan kembali ke 1. Daftar produk tersimpan TIDAK akan terhapus.',
           function () {
+            if (state.customers.length) {
+              try {
+                const arsip = JSON.parse(localStorage.getItem('arsip')) || [];
+                arsip.unshift({ tgl: state.reportDate, customers: state.customers });
+                localStorage.setItem('arsip', JSON.stringify(arsip.slice(0, 60)));
+              } catch (e) { showToast('Arsip gagal disimpan, catatan tidak dikosongkan.', 'error'); return; }
+            }
             state.customers = [];
             state.pendingDrafts = [];
             state.reportDate = getTodayISO();
@@ -2965,7 +2991,7 @@
               item.qrAmount = qrAmount;
               persistCustomers();
               if (el.chkUpdateSavedPrice.checked) {
-                upsertSavedProduct(name, price, false);
+                upsertSavedProduct(name, item.qty > 1 ? Math.round(price / item.qty) : price, false);
               }
             }
           }
