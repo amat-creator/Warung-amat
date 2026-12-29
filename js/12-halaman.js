@@ -107,3 +107,10 @@ document.getElementById('waPreviewText').parentElement.style.display = 'none';
     });
   };
 })();
+
+// Riwayat model tabel: ketuk baris untuk memunculkan tombolnya
+document.getElementById('ledgerContainer').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  const blok = e.target.closest('.blok');
+  if (blok) blok.classList.toggle('buka');
+});

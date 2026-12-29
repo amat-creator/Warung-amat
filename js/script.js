@@ -1509,7 +1509,7 @@
                 : (isCampur ? 'text-violet-700' : 'text-slate-900');
 
               return '' +
-                '<div class="grid grid-cols-12 gap-2 px-3.5 sm:px-4 py-2.5 items-start ' + (idx > 0 ? 'border-t border-dashed border-slate-200/80' : '') + ' ' + rowBg + ' transition">' +
+                '<div class="baris grid grid-cols-12 gap-2 px-3.5 sm:px-4 py-2.5 items-start ' + (idx > 0 ? 'border-t border-dashed border-slate-200/80' : '') + ' ' + rowBg + ' transition">' +
                   '<div class="col-span-2 sm:col-span-1 text-center pt-0.5">' +
                     (idx === 0
                       ? '<span class="inline-flex items-center justify-center min-w-[1.85rem] h-7 px-1.5 rounded-lg ' + (isHeld ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white') + ' text-xs font-extrabold tabular-nums">' + cust.no + '</span>' + (isHeld ? '<span class="block mt-0.5 text-[9px] font-bold text-amber-700 leading-none">Tunda</span>' : '')
@@ -1531,7 +1531,7 @@
                           '<span class="text-emerald-700">Tunai: ' + formatRupiah(split.tunai) + '</span>' +
                         '</p>'
                       : '') +
-                    '<div class="no-print flex flex-wrap items-center gap-1 mt-1.5">' +
+                    '<div class="aksi no-print flex flex-wrap items-center gap-1 mt-1.5">' +
                       '<button type="button" data-action="toggle-qr" data-cust-id="' + escapeHTML(cust.id) + '" data-item-id="' + escapeHTML(item.id) + '" ' +
                         'class="text-[10px] font-semibold px-2 py-0.5 rounded-md border transition ' + (isFullQR || isCampur
                           ? 'border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50'
@@ -1551,7 +1551,7 @@
             }).join('');
 
             const footerBarHtml = '' +
-              '<div class="no-print px-3.5 sm:px-4 py-1.5 ' + (isHeld ? 'bg-amber-50/60 border-t border-amber-100' : 'bg-slate-50/70 border-t border-slate-100') + ' flex flex-wrap items-center justify-between gap-2 text-[11px]">' +
+              '<div class="kaki no-print px-3.5 sm:px-4 py-1.5 ' + (isHeld ? 'bg-amber-50/60 border-t border-amber-100' : 'bg-slate-50/70 border-t border-slate-100') + ' flex flex-wrap items-center justify-between gap-2 text-[11px]">' +
                 '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<button type="button" data-action="add-to-cust" data-no="' + cust.no + '" class="font-semibold text-emerald-700 hover:text-emerald-900 px-2 py-0.5 rounded-md hover:bg-emerald-50 transition">+ Tambah barang ke No. ' + cust.no + '</button>' +
                   (ct.tunai > 0
@@ -1569,7 +1569,7 @@
                   : '') +
               '</div>';
 
-            return '<div class="' + (isHeld ? 'bg-amber-50/25 border-l-4 border-l-amber-400' : 'bg-white') + '">' + itemsHtml + footerBarHtml + '</div>';
+            return '<div class="blok' + (hasMultiple ? ' banyak' : '') + ' ' + (isHeld ? 'bg-amber-50/25 border-l-4 border-l-amber-400' : 'bg-white') + '">' + itemsHtml + footerBarHtml + '</div>';
           }).join('');
         }
 
@@ -1653,6 +1653,30 @@
         }).join('');
       }
 
+      // Kartu pesanan terakhir di halaman Kasir
+      function renderPesanan() {
+        let box = document.getElementById('pesananKini');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'pesananKini';
+          el.entryForm.closest('section').prepend(box);
+          box.addEventListener('click', function (e) {
+            const b = e.target.closest('[data-bayar]');
+            if (b) openChangeModalForCustomer(b.dataset.bayar);
+          });
+        }
+        const cust = state.customers.find(function (c) { return c.items.some(function (i) { return i.id === idTerakhir; }); }) ||
+          state.customers.slice().sort(function (a, b) { return b.no - a.no; })[0];
+        box.hidden = !cust;
+        if (!cust) return;
+        const t = getCustomerTotals(cust);
+        box.innerHTML = '<div class="kepala"><span>No. ' + cust.no + ' &bull; ' + cust.items.length + ' barang</span><strong>' + formatRupiah(t.total) + '</strong></div>' +
+          '<div class="isi">' + cust.items.slice().reverse().map(function (i) {
+            return '<div><span>' + escapeHTML(i.name) + '</span><b>' + formatRupiah(i.price) + '</b></div>';
+          }).join('') + '</div>' +
+          (t.tunai > 0 ? '<button type="button" data-bayar="' + escapeHTML(cust.id) + '">&#128181; Terima uang / Kembalian</button>' : '');
+      }
+
       function renderAll() {
         updateHeaderDisplay();
         updateAutoThousandUI();
@@ -1663,6 +1687,7 @@
         updateSortButtonUI();
         renderLedger();
         renderProductRecap();
+        renderPesanan();
         updateFilterButtonsUI();
         updatePaymentToggleUI();
         updateFormNoIndicator();
