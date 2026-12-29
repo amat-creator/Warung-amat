@@ -26,3 +26,4 @@
 #menuBawah button { padding: .75rem; font-size: 13px; font-weight: 700; color: #64748b; }
 #menuBawah button.aktif { color: #047857; background: #ecfdf5; }
 @media print { #menuBawah { display: none; } }
+#quickProductsList button { font-size: 13px; padding: .5rem .75rem; }
