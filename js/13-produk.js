@@ -73,7 +73,7 @@
     try { data = JSON.parse(localStorage.getItem('arsip')) || []; } catch (e) {}
     arsip.innerHTML = '<summary>🗂 Arsip harian (' + data.length + ')</summary><div>' + data.map((h) => {
       const barang = h.customers.flatMap((c) => c.items.map((i) => ({ no: c.no, i })));
-      return '<details><summary>' + w.esc(h.tgl) + ' — ' + w.rp(barang.reduce((n, b) => n + b.i.price, 0)) + '</summary>' +
+      return '<details><summary class="tabular-nums">' + w.esc(h.tgl) + ' — ' + w.rp(barang.reduce((n, b) => n + b.i.price, 0)) + '</summary>' +
         barang.map((b) => '<p>No. ' + b.no + ' · ' + w.esc(w.label(b.i)) + ' — ' + w.rp(b.i.price) + '</p>').join('') + '</details>';
     }).join('') + '</div>';
   }

@@ -802,7 +802,8 @@
               });
             }
             const entry = map.get(key);
-            entry.count++;
+            const itemQty = Number(item.qty) > 0 ? Math.round(Number(item.qty)) : 1;
+            entry.count += itemQty;
             entry.totalAmount += split.price;
             entry.qrAmount += split.qr;
             entry.tunaiAmount += split.tunai;
@@ -1685,7 +1686,7 @@
         const t = getCustomerTotals(cust);
         box.innerHTML = '<div class="kepala"><span>No. ' + cust.no + ' &bull; ' + cust.items.length + ' barang</span><strong>' + formatRupiah(t.total) + '</strong></div>' +
           '<div class="isi">' + cust.items.slice().reverse().map(function (i) {
-            return '<div><span>' + escapeHTML(labelBarang(i)) + '</span><b>' + formatRupiah(i.price) + '</b></div>';
+            return '<div><span>' + escapeHTML(labelBarang(i)) + '</span><b class="tabular-nums">' + formatRupiah(i.price) + '</b></div>';
           }).join('') + '</div>' +
           (t.tunai > 0 ? '<button type="button" data-bayar="' + escapeHTML(cust.id) + '">&#128181; Terima uang / Kembalian</button>' : '');
       }
@@ -2439,6 +2440,11 @@
         const q = Math.max(1, Math.min(999, Math.round(Number(newQty) || 1)));
         if (state.qtyUnitPrice <= 0) {
           state.qtyUnitPrice = parseSmartPrice(el.inputHarga.value);
+        }
+        if (q > 1 && state.qtyUnitPrice <= 0) {
+          showToast('Isi harga satuan dulu sebelum memilih jumlah (×' + q + ').', 'info');
+          el.inputHarga.focus();
+          return;
         }
         state.qty = q;
         const total = state.qtyUnitPrice * q;
