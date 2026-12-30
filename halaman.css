@@ -1,62 +1,207 @@
-/* ===== Tiga halaman: Kasir, Riwayat & Produk ===== */
+/* ===== Tiga halaman: Kasir, Riwayat & Produk (Soft UI) ===== */
 @media screen {
   body[data-hal] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
-  body[data-hal] main { min-height: 0; overflow-y: auto; padding-top: .5rem; padding-bottom: .5rem; display: flex; flex-direction: column; gap: .5rem; }
+  body[data-hal] main { min-height: 0; overflow-y: auto; padding-top: .6rem; padding-bottom: .75rem; display: flex; flex-direction: column; gap: .6rem; }
   body[data-hal] main > * { margin: 0; }
   body[data-hal] main > div:last-of-type { display: block; }
   body[data-hal="kasir"] #ringkasan, body[data-hal="kasir"] #halRiwayat, body[data-hal="riwayat"] #halKasir, body[data-hal="riwayat"] #heldCustomersBar { display: none; }
   #halKasir { position: static; width: 100%; max-width: 32rem; margin: 0 auto; }
   #halKasir > div { overflow: visible; }
-  #entryForm { padding: .75rem; }
-  #entryForm > * { margin-top: .5rem; margin-bottom: 0; }
+  #entryForm { padding: .85rem; }
+  #entryForm > * { margin-top: .55rem; margin-bottom: 0; }
   #entryForm > :first-child { margin-top: 0; }
   #noHelperText, #hargaModeHint, #qtySection > p, #mixPaymentBox ~ p { display: none; }
   body:not(.lengkap) :is(#quickPriceChips, #hargaCalcButtons, #changeCalcSection, #qtyQuickChips) { display: none; }
-  #btnLainnya { width: 100%; font-size: 12px; font-weight: 700; color: #047857; padding: .25rem; }
-  #tombolSimpan { position: sticky; bottom: -.5rem; z-index: 10; background: #fff; grid-template-columns: repeat(3, 1fr); padding: .5rem 0; }
-  #tombolSimpan > * { grid-column: auto; padding: .6rem .25rem; font-size: 11px; line-height: 1.25; }
+  #btnLainnya { width: 100%; font-size: 12px; font-weight: 700; color: #047857; padding: .35rem; }
+
+  /* Hierarki Tombol Simpan */
+  #tombolSimpan {
+    position: sticky;
+    bottom: -.6rem;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: .6rem 0 .4rem;
+    border-top: 1px solid #f1f5f9;
+  }
+  #tombolSimpan > * {
+    grid-column: auto;
+    padding: .7rem .35rem;
+    font-size: 12px;
+    line-height: 1.25;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
   #tombolSimpan svg { display: none; }
+  #tombolSimpan button[type="submit"] {
+    background: #059669;
+    color: #fff;
+    font-weight: 800;
+    border: 0;
+  }
+  #btnSaveSameNo {
+    background: #f0fdf4;
+    color: #047857;
+    border: 1px solid #bbf7d0;
+    font-weight: 700;
+  }
+  #btnHoldAndNew {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+    font-weight: 700;
+  }
+
   body[data-hal="riwayat"] main > div:last-of-type { flex: 1; min-height: 14rem; }
   #halRiwayat, #halRiwayat > div { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-  #ledgerContainer, #recapContainer { flex: 1; min-height: 8rem; max-height: none; }
-  #ringkasan > div { padding: .5rem .75rem; }
-  #toastContainer { bottom: 4.5rem; }
+  #ledgerContainer, #recapContainer { flex: 1; min-height: 8rem; max-height: none; padding: 8px 10px; background: #f1f5f9; }
+  #ringkasan > div { padding: .6rem .85rem; }
+  #toastContainer { bottom: 4.75rem; }
 }
-#menuBawah { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid #e2e8f0; padding-bottom: env(safe-area-inset-bottom, 0px); }
-#menuBawah button { padding: .75rem; font-size: 13px; font-weight: 700; color: #64748b; }
-#menuBawah button.aktif { color: #047857; background: #ecfdf5; }
+
+/* Menu Bawah Soft UI dengan indikator kapsul */
+#menuBawah {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+}
+#menuBawah button {
+  padding: .65rem .5rem;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  border-radius: 9999px;
+  transition: background-color .15s ease, color .15s ease;
+}
+#menuBawah button.aktif {
+  color: #047857;
+  background: #ecfdf5;
+}
 @media print { #menuBawah { display: none; } }
-#quickProductsList button { font-size: 13px; padding: .5rem .75rem; }
+#quickProductsList button { font-size: 13px; padding: .5rem .75rem; border-radius: 10px; }
 
-/* Riwayat model tabel */
-#ledgerContainer .baris { padding: 0; gap: 0; border: 0; border-bottom: 1px solid #cbd5e1; align-items: stretch; }
-#ledgerContainer .baris > * { padding: 5px 8px; }
-#ledgerContainer .baris > * + * { border-left: 1px solid #cbd5e1; }
-#ledgerContainer .blok { border-bottom: 2px solid #64748b; cursor: pointer; }
-#ledgerContainer .blok:not(.buka) .aksi, #ledgerContainer .blok:not(.buka) .kaki > div { display: none; }
+/* Riwayat model Kartu Lembut (tanpa garis tabel keras) */
+#ledgerContainer .blok {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+}
+#ledgerContainer .baris {
+  padding: 8px 12px;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  align-items: flex-start;
+}
+#ledgerContainer .baris:last-of-type { border-bottom: 0; }
+#ledgerContainer .baris > * { padding: 0; }
+#ledgerContainer .baris > * + * { border-left: 0; }
+#ledgerContainer .blok:not(.buka) .aksi,
+#ledgerContainer .blok:not(.buka) .kaki > div { display: none; }
 #ledgerContainer .blok:not(.buka):not(.banyak) .kaki { display: none; }
-#ledgerContainer .blok:not(.buka) .kaki { justify-content: flex-end; padding-top: 3px; padding-bottom: 3px; }
+#ledgerContainer .blok:not(.buka) .kaki {
+  justify-content: flex-end;
+  padding: 6px 12px;
+  background: #f8fafc;
+}
 
-/* Pesanan terakhir di Kasir */
-#pesananKini { background: #064e3b; color: #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+/* Pesanan terakhir di Kasir — Soft Emerald Light */
+#pesananKini {
+  background: #ecfdf5;
+  color: #064e3b;
+  border: 1px solid #a7f3d0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(6, 78, 59, 0.06);
+}
 #pesananKini[hidden] { display: none; }
-#pesananKini .kepala { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-#pesananKini .kepala strong { font-size: 28px; }
-#pesananKini .isi { max-height: 4.5rem; overflow-y: auto; font-size: 13px; }
-#pesananKini .isi div { display: flex; justify-content: space-between; gap: 8px; }
-#pesananKini button { width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; background: #fbbf24; color: #111827; font-weight: 800; font-size: 13px; }
+#pesananKini .kepala { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: #047857; }
+#pesananKini .kepala strong { font-size: 26px; color: #065f46; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+#pesananKini .isi { max-height: 5rem; overflow-y: auto; font-size: 13px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #a7f3d0; }
+#pesananKini .isi div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+#pesananKini .isi b { font-variant-numeric: tabular-nums; color: #065f46; }
+#pesananKini button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+  transition: transform .1s ease, background-color .15s ease;
+}
+#pesananKini button:active { transform: scale(0.98); background: #d97706; }
 
-/* Halaman Produk & arsip */
-body:not([data-hal="produk"]) #halProduk, body[data-hal="produk"] :is(#halKasir, #halRiwayat, #ringkasan, #heldCustomersBar) { display: none; }
-#halProduk { width: 100%; max-width: 32rem; margin: 0 auto; }
-#halProduk .tab, #halProduk .alat { display: flex; gap: 6px; margin-bottom: 8px; }
-#halProduk button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; }
+/* Halaman Produk & Arsip Soft UI */
+body:not([data-hal="produk"]) #halProduk,
+body[data-hal="produk"] :is(#halKasir, #halRiwayat, #ringkasan, #heldCustomersBar) { display: none; }
+#halProduk { width: 100%; max-width: 32rem; margin: 0 auto; padding-bottom: 12px; }
+#halProduk .tab, #halProduk .alat { display: flex; gap: 8px; margin-bottom: 10px; }
+#halProduk button {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 10px;
+  padding: 7px 10px;
+  min-height: 34px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
 #halProduk button[hidden] { display: none; }
-#halProduk .tab button { flex: 1; }
-#halProduk .tab button.aktif { background: #047857; color: #fff; }
-#cariProduk { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; }
-.brg { display: flex; align-items: center; gap: 6px; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 6px 8px; font-size: 13px; }
-.brg span { flex: 1; min-width: 0; font-weight: 700; }
-.brg small { display: block; font-weight: 400; color: #64748b; }
-#arsip { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; font-size: 12px; flex-shrink: 0; }
-#arsip > div { max-height: 40vh; overflow-y: auto; }
+#halProduk .tab button { flex: 1; padding: 9px 10px; border-radius: 12px; }
+#halProduk .tab button.aktif { background: #059669; border-color: #059669; color: #ffffff; }
+#cariProduk {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+.brg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+.brg span { flex: 1; min-width: 0; font-weight: 700; color: #0f172a; }
+.brg small { display: block; font-weight: 600; color: #059669; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.brg button[data-aksi="edit"] { background: #f8fafc; color: #334155; border-color: #e2e8f0; }
+.brg button[data-aksi="pindah"] { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.brg button[data-aksi="hapus"] { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+
+#arsip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+#arsip summary { font-weight: 700; color: #334155; cursor: pointer; }
+#arsip > div { max-height: 40vh; overflow-y: auto; margin-top: 6px; }
+#arsip details { padding: 6px 0; border-top: 1px solid #f1f5f9; }
+#arsip p { padding: 2px 0 2px 10px; color: #475569; font-variant-numeric: tabular-nums; }
