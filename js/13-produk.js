@@ -52,7 +52,8 @@
         if (harga === null) return;
         if (berubah(p)) localStorage.setItem('harga_berubah', JSON.stringify(w.daftarBerubah().map((k) => k === w.kunci(p.name) ? w.kunci(nama) : k)));
         p.name = nama;
-        p.price = Number(harga.replace(/\D/g, '')) || p.price;
+        const bersih = harga.replace(/\D/g, '');
+        p.price = bersih !== '' ? Number(bersih) : p.price;
         return w.simpan();
       } else return;
     }

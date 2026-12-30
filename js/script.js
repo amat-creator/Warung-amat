@@ -884,6 +884,14 @@
           btn.classList.toggle('hidden', isAuto);
         });
 
+        // Nonaktifkan tombol 000 di keypad kustom saat Auto .000 ON agar tidak salah jadi jutaan
+        const key000 = el.numKeypadGrid ? el.numKeypadGrid.querySelector('[data-key="000"]') : null;
+        if (key000) {
+          key000.disabled = isAuto;
+          key000.classList.toggle('opacity-40', isAuto);
+          key000.classList.toggle('pointer-events-none', isAuto);
+        }
+
         // Atur padding kanan & keyboard HP agar nyaman
         const largeInputs = [el.inputHarga, el.inputCashReceived, el.changeModalCashInput, el.editHarga];
         largeInputs.forEach(function (inp) {
@@ -1978,6 +1986,7 @@
           el.inputMixTunai.value = '';
           el.inputCashReceived.value = '';
           state.mixLastEdited = 'qr';
+          resetQty();
           hideProductSuggestions();
           state.selectedPayment = 'tunai';
           el.inputNo.value = nextNo;
@@ -2001,6 +2010,7 @@
           el.inputMixTunai.value = '';
           el.inputCashReceived.value = '';
           state.mixLastEdited = 'qr';
+          resetQty();
           hideProductSuggestions();
           state.selectedPayment = 'tunai';
           el.inputNo.value = nextNo;
@@ -2019,6 +2029,7 @@
           state.selectedPayment = 'tunai';
           el.inputMixQR.value = '';
           el.inputMixTunai.value = '';
+          resetQty();
           renderAll();
           showToast('No. ' + noVal + ' ditandai Tunda. Silakan layani pelanggan No. ' + nextNo + '.', 'info');
           el.inputProduk.focus();
@@ -2053,6 +2064,7 @@
           const draft = state.pendingDrafts[draftIdx];
           el.inputProduk.value = draft.name || '';
           setSmartPriceInput(el.inputHarga, draft.price);
+          captureQtyBaseFromHarga();
           state.selectedPayment = (draft.payment === 'qr' || draft.payment === 'campur') ? draft.payment : 'tunai';
           setSmartPriceInput(el.inputMixQR, draft.qrAmount);
           if (draft.payment === 'campur' && draft.price > 0 && draft.qrAmount > 0) {
@@ -2068,6 +2080,7 @@
           el.inputHarga.value = '';
           el.inputMixQR.value = '';
           el.inputMixTunai.value = '';
+          resetQty();
         }
 
         el.btnClearProduk.classList.toggle('hidden', !el.inputProduk.value);
@@ -2303,6 +2316,7 @@
             el.searchInput.value = '';
             el.inputCashReceived.value = '';
             el.inputNo.value = 1;
+            resetQty();
             renderAll();
             showToast('Catatan baru siap dipakai! Daftar produk tetap tersimpan.', 'success');
             el.inputProduk.focus();
@@ -2387,9 +2401,6 @@
       /* ---------------------------------------------------------------
          9B. JUMLAH BELI (QTY) — mengalikan harga satuan secara otomatis
       ---------------------------------------------------------------- */
-      // Dipanggil setiap kali harga di-set dari AKSI LAIN (ketik, pilih produk,
-      // tombol +500/+000/+00, harga cepat, dsb) supaya qty kembali ke x1 dan
-      // nilai yang baru itu dianggap "harga satuan" yang baru.
       function captureQtyBaseFromHarga() {
         state.qty = 1;
         state.qtyUnitPrice = parseSmartPrice(el.inputHarga.value);
@@ -2426,7 +2437,6 @@
 
       function setQty(newQty) {
         const q = Math.max(1, Math.min(999, Math.round(Number(newQty) || 1)));
-        // Bila belum ada harga satuan tersimpan, pakai nilai yang sedang tampil sekarang sebagai dasar
         if (state.qtyUnitPrice <= 0) {
           state.qtyUnitPrice = parseSmartPrice(el.inputHarga.value);
         }
@@ -2481,6 +2491,13 @@
           target.value = '';
         } else if (key === 'backspace') {
           target.value = target.value.slice(0, -1);
+        } else if (key === ',') {
+          // Cegah koma ganda (mis. 12,,5)
+          if (target.value.includes(',')) return;
+          target.value = target.value === '' ? '0,' : target.value + ',';
+        } else if (key === '000' && state.autoThousand) {
+          // Abaikan 000 saat mode Auto .000 aktif agar tidak terbaca jutaan
+          return;
         } else {
           target.value = target.value + key;
         }
@@ -2853,6 +2870,13 @@
           if (state.editingProductId) {
             const target = state.products.find(function (p) { return p.id === state.editingProductId; });
             if (target) {
+              const oldKey = normalizeProductKey(target.name);
+              const newKey = normalizeProductKey(name);
+              if (oldKey !== newKey && hargaBerubah(target.name)) {
+                localStorage.setItem('harga_berubah', JSON.stringify(
+                  daftarBerubah().map(function (k) { return k === oldKey ? newKey : k; })
+                ));
+              }
               target.name = name;
               target.price = price;
               target.lastUsed = Date.now();
@@ -2987,11 +3011,13 @@
             if (item) {
               item.name = name;
               item.price = price;
+              item.qty = 1;
+              item.unit = price;
               item.payment = state.editContext.payment;
               item.qrAmount = qrAmount;
               persistCustomers();
               if (el.chkUpdateSavedPrice.checked) {
-                upsertSavedProduct(name, item.qty > 1 ? Math.round(price / item.qty) : price, false);
+                upsertSavedProduct(name, price, false);
               }
             }
           }
