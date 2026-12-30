@@ -1,4 +1,4 @@
-/* ===== Dua halaman: Kasir & Riwayat ===== */
+/* ===== Tiga halaman: Kasir, Riwayat & Produk ===== */
 @media screen {
   body[data-hal] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   body[data-hal] main { min-height: 0; overflow-y: auto; padding-top: .5rem; padding-bottom: .5rem; display: flex; flex-direction: column; gap: .5rem; }
@@ -22,7 +22,7 @@
   #ringkasan > div { padding: .5rem .75rem; }
   #toastContainer { bottom: 4.5rem; }
 }
-#menuBawah { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-top: 1px solid #e2e8f0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+#menuBawah { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid #e2e8f0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 #menuBawah button { padding: .75rem; font-size: 13px; font-weight: 700; color: #64748b; }
 #menuBawah button.aktif { color: #047857; background: #ecfdf5; }
 @media print { #menuBawah { display: none; } }
@@ -47,7 +47,6 @@
 #pesananKini button { width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; background: #fbbf24; color: #111827; font-weight: 800; font-size: 13px; }
 
 /* Halaman Produk & arsip */
-#menuBawah { grid-template-columns: repeat(3, 1fr); }
 body:not([data-hal="produk"]) #halProduk, body[data-hal="produk"] :is(#halKasir, #halRiwayat, #ringkasan, #heldCustomersBar) { display: none; }
 #halProduk { width: 100%; max-width: 32rem; margin: 0 auto; }
 #halProduk .tab, #halProduk .alat { display: flex; gap: 6px; margin-bottom: 8px; }

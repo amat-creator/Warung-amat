@@ -1,8 +1,8 @@
-// Service worker sederhana: cache-first untuk file aplikasi,
+// Service worker sederhana: network-first (ambil dari internet dulu, pakai cache saat offline),
 // dan menyimpan salinan sumber daya eksternal (Tailwind, font) saat pertama kali online
 // supaya aplikasi tetap bisa dibuka walau sedang offline.
 
-const CACHE_NAME = 'catatan-penjualan-cache-v15';
+const CACHE_NAME = 'catatan-penjualan-cache-v16';
 
 const APP_SHELL = [
   './',
