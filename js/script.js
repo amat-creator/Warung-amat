@@ -1808,37 +1808,42 @@
         ctx.closePath();
       }
 
-      function generateReportImageBlob() {
-        const sorted = getSortedCustomers('asc');
-        const totals = calculateTotals();
-        const includeRecap = el.chkIncludeRecapWA && el.chkIncludeRecapWA.checked && sorted.length > 0;
-        const recap = includeRecap ? calculateProductRecap() : [];
+            const WA_IMG_PER_PAGE = 9;
+      const WA_IMG_FONT_SCALE = 1.32;
 
-        const W = 720;
-        const padX = 32;
+      function drawReportPageCanvas(chunk, pageIdx, totalPages, allTotals, recap) {
+        const W = 820;
+        const padX = 34;
         const innerW = W - padX * 2;
-        const rowH = 30;
+        const isLast = pageIdx === totalPages - 1;
+        const fontScale = WA_IMG_FONT_SCALE;
 
-        // Hitung tinggi kanvas terlebih dahulu
-        let totalH = 128; // header
-        if (sorted.length === 0) {
-          totalH += 64;
+        const fsTitle = Math.round(28 * fontScale);
+        const fsSub = Math.round(16 * fontScale);
+        const fsCust = Math.round(17 * fontScale);
+        const fsRow = Math.round(17 * fontScale);
+        const fsSmall = Math.round(14 * fontScale);
+        const rowH = Math.round(36 * fontScale);
+        const cardHeadH = Math.round(42 * fontScale);
+
+        let totalH = 140;
+        if (chunk.length === 0) {
+          totalH += 72;
         } else {
-          sorted.forEach(function (c) {
-            totalH += 36; // header No. X
-            totalH += (c.items || []).length * rowH;
-            (c.items || []).forEach(function (it) {
-              if (it.payment === 'campur') totalH += 20;
-            });
-            if ((c.items || []).length > 1) totalH += 28; // subtotal
-            totalH += 16; // jarak antar pelanggan
+          chunk.forEach(function (c) {
+            const items = c.items || [];
+            totalH += cardHeadH + items.length * rowH + (items.length > 1 ? Math.round(32 * fontScale) : 0);
+            items.forEach(function (it) { if (it.payment === 'campur') totalH += Math.round(24 * fontScale); });
+            totalH += 16;
           });
         }
-        if (recap.length > 0) {
-          totalH += 44 + recap.length * 28 + 18;
+        if (isLast && recap.length > 0) {
+          totalH += Math.round(48 * fontScale) + recap.length * Math.round(31 * fontScale) + 22;
         }
-        totalH += 148; // box ringkasan total
-        totalH += 68;  // footer watermark amat-bajualan
+        if (isLast) {
+          totalH += Math.round(142 * fontScale) + 24;
+        }
+        totalH += 72;
 
         const scale = 2;
         const canvas = document.createElement('canvas');
@@ -1847,58 +1852,68 @@
         const ctx = canvas.getContext('2d');
         ctx.scale(scale, scale);
 
-        // Background terang Soft UI
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(0, 0, W, totalH);
 
-        // Header hijau gelap elegan
+        // Header Hijau Gelap
         ctx.fillStyle = '#065f46';
-        ctx.fillRect(0, 0, W, 108);
+        ctx.fillRect(0, 0, W, 118);
 
         ctx.fillStyle = '#a7f3d0';
-        ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+        ctx.font = '700 ' + Math.round(14 * Math.min(fontScale, 1.15)) + 'px system-ui, -apple-system, sans-serif';
         ctx.fillText('LAPORAN TRANSAKSI HARIAN', padX, 34);
 
+        if (totalPages > 1) {
+          const pLabel = 'Halaman ' + (pageIdx + 1) + ' / ' + totalPages;
+          ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+          const pw = ctx.measureText(pLabel).width + 26;
+          drawRoundRect(ctx, W - padX - pw, 18, pw, 32, 16);
+          ctx.fillStyle = '#047857';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(pLabel, W - padX - pw / 2, 40);
+          ctx.textAlign = 'left';
+        }
+
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+        ctx.font = '800 ' + fsTitle + 'px system-ui, -apple-system, sans-serif';
         const storeTitle = (state.storeName && state.storeName.trim()) ? state.storeName.trim() : 'Catatan Penjualan';
-        ctx.fillText(storeTitle, padX, 66);
+        ctx.fillText(storeTitle, padX, 72);
 
         ctx.fillStyle = '#d1fae5';
-        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-        ctx.fillText(formatDateIndo(state.reportDate) + '  •  ' + totals.customerCount + ' Pelanggan  •  ' + totals.itemCount + ' Item', padX, 90);
+        ctx.font = '600 ' + fsSub + 'px system-ui, -apple-system, sans-serif';
+        ctx.fillText(formatDateIndo(state.reportDate) + '  •  ' + allTotals.customerCount + ' Pelanggan  •  ' + allTotals.itemCount + ' Barang', padX, 100);
 
-        let y = 128;
-
-        if (sorted.length === 0) {
+        let y = 138;
+        if (chunk.length === 0) {
           ctx.fillStyle = '#64748b';
-          ctx.font = '600 15px system-ui, -apple-system, sans-serif';
-          ctx.fillText('Belum ada transaksi tercatat hari ini.', padX, y + 30);
-          y += 64;
+          ctx.font = '600 ' + fsRow + 'px system-ui, -apple-system, sans-serif';
+          ctx.fillText('Belum ada transaksi tercatat hari ini.', padX, y + 32);
+          y += 72;
         } else {
-          sorted.forEach(function (cust) {
+          chunk.forEach(function (cust) {
             const items = cust.items || [];
-            let cardH = 36 + items.length * rowH + (items.length > 1 ? 28 : 0);
-            items.forEach(function (it) { if (it.payment === 'campur') cardH += 20; });
+            let cardH = cardHeadH + items.length * rowH + (items.length > 1 ? Math.round(32 * fontScale) : 0);
+            items.forEach(function (it) { if (it.payment === 'campur') cardH += Math.round(24 * fontScale); });
 
-            drawRoundRect(ctx, padX, y, innerW, cardH, 12);
+            drawRoundRect(ctx, padX, y, innerW, cardH, 14);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.2;
             ctx.stroke();
 
-            // Header pelanggan
             ctx.fillStyle = '#ecfdf5';
-            drawRoundRect(ctx, padX + 1, y + 1, innerW - 2, 32, 11);
+            drawRoundRect(ctx, padX + 1, y + 1, innerW - 2, cardHeadH - 4, 13);
             ctx.fill();
-            ctx.fillRect(padX + 1, y + 20, innerW - 2, 13);
+            ctx.fillRect(padX + 1, y + cardHeadH - 16, innerW - 2, 13);
 
             ctx.fillStyle = '#065f46';
-            ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-            ctx.fillText('No. ' + cust.no, padX + 14, y + 22);
+            ctx.font = '800 ' + fsCust + 'px system-ui, -apple-system, sans-serif';
+            ctx.fillText('No. ' + cust.no, padX + 16, y + Math.round(cardHeadH * 0.63));
 
-            let iy = y + 36;
+            let iy = y + cardHeadH;
             items.forEach(function (item) {
               const split = getItemSplit(item);
               let label = labelBarang(item);
@@ -1906,62 +1921,60 @@
               if (split.mode === 'campur') label += ' (Campur)';
 
               ctx.fillStyle = '#0f172a';
-              ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-              const maxNameW = innerW - 150;
-              let drawText = label;
-              while (ctx.measureText(drawText).width > maxNameW && drawText.length > 4) {
-                drawText = drawText.slice(0, -2) + '…';
+              ctx.font = '600 ' + fsRow + 'px system-ui, -apple-system, sans-serif';
+              const maxW = innerW - Math.round(190 * fontScale);
+              while (ctx.measureText(label).width > maxW && label.length > 4) {
+                label = label.slice(0, -2) + '…';
               }
-              ctx.fillText('• ' + drawText, padX + 14, iy + 20);
+              ctx.fillText('• ' + label, padX + 16, iy + Math.round(rowH * 0.66));
 
               ctx.textAlign = 'right';
               ctx.fillStyle = split.mode === 'qr' ? '#4338ca' : (split.mode === 'campur' ? '#6d28d9' : '#0f172a');
-              ctx.font = '700 14px system-ui, -apple-system, sans-serif';
-              ctx.fillText(formatRupiah(split.price), padX + innerW - 14, iy + 20);
+              ctx.font = '800 ' + fsRow + 'px system-ui, -apple-system, sans-serif';
+              ctx.fillText(formatRupiah(split.price), padX + innerW - 16, iy + Math.round(rowH * 0.66));
               ctx.textAlign = 'left';
-
               iy += rowH;
+
               if (split.mode === 'campur') {
-                ctx.fillStyle = '#64748b';
-                ctx.font = '600 12px system-ui, -apple-system, sans-serif';
-                ctx.fillText('   QR ' + formatRupiah(split.qr) + ' + Tunai ' + formatRupiah(split.tunai), padX + 14, iy + 12);
-                iy += 20;
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 ' + fsSmall + 'px system-ui, -apple-system, sans-serif';
+                ctx.fillText('   QR ' + formatRupiah(split.qr) + ' + Tunai ' + formatRupiah(split.tunai), padX + 16, iy + 14);
+                iy += Math.round(24 * fontScale);
               }
             });
 
             if (items.length > 1) {
-              ctx.strokeStyle = '#f1f5f9';
+              ctx.strokeStyle = '#e2e8f0';
               ctx.beginPath();
-              ctx.moveTo(padX + 14, iy + 2);
-              ctx.lineTo(padX + innerW - 14, iy + 2);
+              ctx.moveTo(padX + 16, iy + 2);
+              ctx.lineTo(padX + innerW - 16, iy + 2);
               ctx.stroke();
 
               ctx.textAlign = 'right';
               ctx.fillStyle = '#065f46';
-              ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-              ctx.fillText('Subtotal: ' + formatRupiah(getCustomerTotals(cust).total), padX + innerW - 14, iy + 20);
+              ctx.font = '800 ' + fsSmall + 'px system-ui, -apple-system, sans-serif';
+              ctx.fillText('Subtotal: ' + formatRupiah(getCustomerTotals(cust).total), padX + innerW - 16, iy + Math.round(22 * fontScale));
               ctx.textAlign = 'left';
             }
 
-            y += cardH + 12;
+            y += cardH + 14;
           });
         }
 
-        // Rekap Produk
-        if (recap.length > 0) {
-          y += 6;
-          const rH = 38 + recap.length * 28;
-          drawRoundRect(ctx, padX, y, innerW, rH, 12);
+        if (isLast && recap.length > 0) {
+          y += 4;
+          const rh = Math.round(44 * fontScale) + recap.length * Math.round(31 * fontScale);
+          drawRoundRect(ctx, padX, y, innerW, rh, 14);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
-          ctx.strokeStyle = '#e2e8f0';
+          ctx.strokeStyle = '#cbd5e1';
           ctx.stroke();
 
           ctx.fillStyle = '#0f172a';
-          ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-          ctx.fillText('REKAP PRODUK HARI INI', padX + 14, y + 24);
+          ctx.font = '800 ' + fsCust + 'px system-ui, -apple-system, sans-serif';
+          ctx.fillText('REKAP PRODUK HARI INI', padX + 16, y + Math.round(29 * fontScale));
 
-          let ry = y + 38;
+          let ry = y + Math.round(44 * fontScale);
           recap.forEach(function (r) {
             const tags = [];
             if (r.qrCount > 0) tags.push(r.qrCount + ' QR');
@@ -1969,120 +1982,150 @@
             const info = tags.length > 0 ? ' (' + tags.join(', ') + ')' : '';
 
             ctx.fillStyle = '#334155';
-            ctx.font = '600 13px system-ui, -apple-system, sans-serif';
-            ctx.fillText(r.displayName + ' ×' + r.count + info, padX + 14, ry + 18);
+            ctx.font = '600 ' + fsSmall + 'px system-ui, -apple-system, sans-serif';
+            ctx.fillText(r.displayName + '  ×' + r.count + info, padX + 16, ry + Math.round(20 * fontScale));
 
             ctx.textAlign = 'right';
             ctx.fillStyle = '#0f172a';
-            ctx.font = '700 13px system-ui, -apple-system, sans-serif';
-            ctx.fillText(formatRupiah(r.totalAmount), padX + innerW - 14, ry + 18);
+            ctx.font = '700 ' + fsSmall + 'px system-ui, -apple-system, sans-serif';
+            ctx.fillText(formatRupiah(r.totalAmount), padX + innerW - 16, ry + Math.round(20 * fontScale));
             ctx.textAlign = 'left';
-            ry += 28;
+            ry += Math.round(31 * fontScale);
           });
-          y += rH + 14;
+          y += rh + 18;
         }
 
-        // Box Ringkasan Total
-        drawRoundRect(ctx, padX, y, innerW, 118, 14);
-        ctx.fillStyle = '#ecfdf5';
-        ctx.fill();
-        ctx.strokeStyle = '#a7f3d0';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        if (isLast) {
+          const boxH = Math.round(138 * fontScale);
+          drawRoundRect(ctx, padX, y, innerW, boxH, 16);
+          ctx.fillStyle = '#ecfdf5';
+          ctx.fill();
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
 
-        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = '#065f46';
-        ctx.fillText('Total Tunai', padX + 18, y + 30);
-        ctx.textAlign = 'right';
-        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
-        ctx.fillText(formatRupiah(totals.tunai), padX + innerW - 18, y + 30);
-        ctx.textAlign = 'left';
+          ctx.font = '700 ' + fsRow + 'px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = '#065f46';
+          ctx.fillText('Total Tunai', padX + 22, y + Math.round(36 * fontScale));
+          ctx.textAlign = 'right';
+          ctx.fillText(formatRupiah(allTotals.tunai), padX + innerW - 22, y + Math.round(36 * fontScale));
+          ctx.textAlign = 'left';
 
-        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = '#3730a3';
-        ctx.fillText('Total QR (QRIS)', padX + 18, y + 56);
-        ctx.textAlign = 'right';
-        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
-        ctx.fillText(formatRupiah(totals.qr), padX + innerW - 18, y + 56);
-        ctx.textAlign = 'left';
+          ctx.fillStyle = '#3730a3';
+          ctx.fillText('Total QR (QRIS)', padX + 22, y + Math.round(68 * fontScale));
+          ctx.textAlign = 'right';
+          ctx.fillText(formatRupiah(allTotals.qr), padX + innerW - 22, y + Math.round(68 * fontScale));
+          ctx.textAlign = 'left';
 
-        ctx.strokeStyle = '#6ee7b7';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padX + 18, y + 70);
-        ctx.lineTo(padX + innerW - 18, y + 70);
-        ctx.stroke();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX + 22, y + Math.round(84 * fontScale));
+          ctx.lineTo(padX + innerW - 22, y + Math.round(84 * fontScale));
+          ctx.stroke();
 
-        ctx.fillStyle = '#064e3b';
-        ctx.font = '800 17px system-ui, -apple-system, sans-serif';
-        ctx.fillText('TOTAL KESELURUHAN', padX + 18, y + 98);
-        ctx.textAlign = 'right';
-        ctx.font = '900 20px system-ui, -apple-system, sans-serif';
-        ctx.fillText(formatRupiah(totals.total), padX + innerW - 18, y + 98);
-        ctx.textAlign = 'left';
+          ctx.fillStyle = '#064e3b';
+          ctx.font = '900 ' + Math.round(21 * fontScale) + 'px system-ui, -apple-system, sans-serif';
+          ctx.fillText('TOTAL KESELURUHAN', padX + 22, y + Math.round(118 * fontScale));
+          ctx.textAlign = 'right';
+          ctx.fillText(formatRupiah(allTotals.total), padX + innerW - 22, y + Math.round(118 * fontScale));
+          ctx.textAlign = 'left';
+          y += boxH + 22;
+        }
 
-        y += 144;
-
-        // Footer tanda / watermark https://amat-bajualan.vercel.app/ dengan centang hijau gelap
+        // Watermark centang hijau gelap + https://amat-bajualan.vercel.app/
         const markText = 'https://amat-bajualan.vercel.app/';
-        ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
         const tw = ctx.measureText(markText).width;
-        const iconSize = 18;
-        const totalMarkW = iconSize + 8 + tw;
-        const mx = (W - totalMarkW) / 2;
+        const iconSize = 20;
+        const mx = (W - (iconSize + 9 + tw)) / 2;
 
-        // Lingkaran centang hijau gelap
         ctx.fillStyle = '#065f46';
         ctx.beginPath();
-        ctx.arc(mx + iconSize / 2, y + 6, iconSize / 2, 0, Math.PI * 2);
+        ctx.arc(mx + iconSize / 2, y + 14, iconSize / 2, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(mx + 5, y + 6);
-        ctx.lineTo(mx + 8.5, y + 9.5);
-        ctx.lineTo(mx + 13.5, y + 2.5);
+        ctx.moveTo(mx + 5.5, y + 14);
+        ctx.lineTo(mx + 9.2, y + 18);
+        ctx.lineTo(mx + 14.5, y + 10);
         ctx.stroke();
 
         ctx.fillStyle = '#065f46';
-        ctx.fillText(markText, mx + iconSize + 8, y + 10);
+        ctx.fillText(markText, mx + iconSize + 9, y + 19);
 
-        return new Promise(function (resolve) {
-          canvas.toBlob(function (blob) { resolve(blob); }, 'image/png');
-        });
+        return canvas;
+      }
+
+      async function generateReportImageFiles() {
+        const sorted = getSortedCustomers('asc');
+        const allTotals = calculateTotals();
+        const includeRecap = el.chkIncludeRecapWA && el.chkIncludeRecapWA.checked && sorted.length > 0;
+        const recap = includeRecap ? calculateProductRecap() : [];
+
+        const chunks = [];
+        if (sorted.length === 0) {
+          chunks.push([]);
+        } else {
+          for (let i = 0; i < sorted.length; i += WA_IMG_PER_PAGE) {
+            chunks.push(sorted.slice(i, i + WA_IMG_PER_PAGE));
+          }
+        }
+
+        const files = [];
+        const dateTag = state.reportDate || getTodayISO();
+        for (let idx = 0; idx < chunks.length; idx++) {
+          const canvas = drawReportPageCanvas(chunks[idx], idx, chunks.length, allTotals, recap);
+          const blob = await new Promise(function (resolve) {
+            canvas.toBlob(function (b) { resolve(b); }, 'image/png');
+          });
+          if (blob) {
+            const name = chunks.length > 1
+              ? 'laporan-' + dateTag + '-hal-' + (idx + 1) + '-dari-' + chunks.length + '.png'
+              : 'laporan-' + dateTag + '.png';
+            files.push(new File([blob], name, { type: 'image/png' }));
+          }
+        }
+        return files;
       }
 
       async function shareOrDownloadReportImage() {
         try {
-          const blob = await generateReportImageBlob();
-          if (!blob) {
+          showToast('Membuat gambar laporan...', 'info');
+          const files = await generateReportImageFiles();
+          if (files.length === 0) {
             showToast('Gagal membuat gambar laporan.', 'error');
             return;
           }
-          const filename = 'laporan-' + (state.reportDate || getTodayISO()) + '.png';
-          const file = new File([blob], filename, { type: 'image/png' });
 
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          // Kirim SEMUA gambar sekaligus dalam satu kali share ke WhatsApp
+          if (navigator.canShare && navigator.canShare({ files: files })) {
             await navigator.share({
-              files: [file],
+              files: files,
               title: 'Laporan Transaksi ' + formatDateIndo(state.reportDate)
             });
-            showToast('Gambar siap dikirim!', 'success');
+            showToast(files.length + ' foto siap dikirim sekaligus!', 'success');
             return;
           }
 
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-          showToast('Gambar laporan berhasil diunduh!', 'success');
+          // Fallback: unduh otomatis semua file PNG berurutan
+          files.forEach(function (file, i) {
+            setTimeout(function () {
+              const url = URL.createObjectURL(file);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = file.name;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+            }, i * 350);
+          });
+          showToast(files.length + ' gambar laporan berhasil diunduh!', 'success');
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           showToast('Gagal membuat/membagikan gambar laporan.', 'error');
@@ -2095,7 +2138,7 @@
         btn.type = 'button';
         btn.id = 'btnDownloadWAImg';
         btn.className = 'w-full mt-2 py-2.5 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-sm';
-        btn.textContent = 'Jadikan Gambar (PNG) & Kirim ke Bos';
+        btn.textContent = 'Kirim Semua Foto Laporan ke Bos (PNG)';
         btn.addEventListener('click', shareOrDownloadReportImage);
         const parent = el.btnCopyWA.parentElement;
         if (parent && parent.parentElement) {
