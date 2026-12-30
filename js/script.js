@@ -1523,43 +1523,43 @@
                 : (isCampur ? 'text-violet-700' : 'text-slate-900');
 
               return '' +
-                '<div class="baris grid grid-cols-12 gap-2 px-3.5 sm:px-4 py-2.5 items-start ' + (idx > 0 ? 'border-t border-dashed border-slate-200/80' : '') + ' ' + rowBg + ' transition">' +
-                  '<div class="col-span-2 sm:col-span-1 text-center pt-0.5">' +
+                '<div class="baris flex items-start gap-2 ' + rowBg + ' transition">' +
+                  '<div class="w-7 shrink-0 text-center pt-0.5">' +
                     (idx === 0
-                      ? '<span class="inline-flex items-center justify-center min-w-[1.85rem] h-7 px-1.5 rounded-lg ' + (isHeld ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white') + ' text-xs font-extrabold tabular-nums">' + cust.no + '</span>' + (isHeld ? '<span class="block mt-0.5 text-[9px] font-bold text-amber-700 leading-none">Tunda</span>' : '')
+                      ? '<span class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1 rounded-md ' + (isHeld ? 'bg-amber-500 text-white' : 'bg-slate-800 text-white') + ' text-[11px] font-extrabold tabular-nums">' + cust.no + '</span>' + (isHeld ? '<span class="block mt-0.5 text-[8px] font-bold text-amber-700 leading-none">Tunda</span>' : '')
                       : '<span class="text-slate-300 text-xs select-none">&#8627;</span>') +
                   '</div>' +
-                  '<div class="col-span-6 sm:col-span-7 min-w-0">' +
-                    '<div class="flex flex-wrap items-center gap-1.5">' +
-                      '<span class="text-xs sm:text-sm font-semibold text-slate-900 break-words">' + escapeHTML(labelBarang(item)) + '</span>' +
-                      (isFullQR
-                        ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold tracking-wide" title="Pembayaran lewat QRIS">QR</span>'
-                        : '') +
-                      (isCampur
-                        ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-extrabold tracking-wide" title="Pembayaran Campur: QRIS + Tunai">Campur</span>'
-                        : '') +
+                  '<div class="flex-1 min-w-0">' +
+                    '<div class="flex items-start justify-between gap-2">' +
+                      '<div class="min-w-0 flex flex-wrap items-center gap-1">' +
+                        '<span class="text-xs font-semibold text-slate-900 break-words leading-snug">' + escapeHTML(labelBarang(item)) + '</span>' +
+                        (isFullQR
+                          ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-extrabold" title="QRIS">QR</span>'
+                          : '') +
+                        (isCampur
+                          ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9px] font-extrabold" title="QRIS + Tunai">Campur</span>'
+                          : '') +
+                      '</div>' +
+                      '<span class="shrink-0 text-xs font-extrabold tabular-nums ' + priceColor + '">' + formatRupiah(split.price) + '</span>' +
                     '</div>' +
                     (isCampur
-                      ? '<p class="text-[11px] font-semibold mt-0.5 tabular-nums flex flex-wrap gap-x-2 gap-y-0.5">' +
+                      ? '<p class="text-[10px] font-semibold mt-0.5 tabular-nums flex flex-wrap gap-x-2">' +
                           '<span class="text-indigo-700">QR: ' + formatRupiah(split.qr) + '</span>' +
                           '<span class="text-emerald-700">Tunai: ' + formatRupiah(split.tunai) + '</span>' +
                         '</p>'
                       : '') +
-                    '<div class="aksi no-print flex flex-wrap items-center gap-1 mt-1.5">' +
-                      '<button type="button" data-action="toggle-qr" data-cust-id="' + escapeHTML(cust.id) + '" data-item-id="' + escapeHTML(item.id) + '" ' +
-                        'class="text-[10px] font-semibold px-2 py-0.5 rounded-md border transition ' + (isFullQR || isCampur
-                          ? 'border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-700') + '">' +
-                        (isFullQR || isCampur ? 'Ubah ke Tunai' : '+ Tandai QR') +
-                      '</button>' +
+                    '<div class="aksi no-print flex items-center gap-2 mt-2">' +
                       '<button type="button" data-action="edit-item" data-cust-id="' + escapeHTML(cust.id) + '" data-item-id="' + escapeHTML(item.id) + '" ' +
-                        'class="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition">' + (isCampur ? 'Edit / Bagi' : 'Edit') + '</button>' +
+                        'class="font-bold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">' + (isCampur ? 'Edit / Bagi' : 'Edit') + '</button>' +
+                      '<button type="button" data-action="toggle-qr" data-cust-id="' + escapeHTML(cust.id) + '" data-item-id="' + escapeHTML(item.id) + '" ' +
+                        'class="font-semibold border transition ' + (isFullQR || isCampur
+                          ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-600') + '">' +
+                        (isFullQR || isCampur ? 'Tunai' : 'Tandai QR') +
+                      '</button>' +
                       '<button type="button" data-action="delete-item" data-cust-id="' + escapeHTML(cust.id) + '" data-item-id="' + escapeHTML(item.id) + '" ' +
-                        'class="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 transition">Hapus</button>' +
+                        'class="ml-auto font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">Hapus</button>' +
                     '</div>' +
-                  '</div>' +
-                  '<div class="col-span-4 text-right pt-0.5">' +
-                    '<span class="text-xs sm:text-sm font-extrabold tabular-nums ' + priceColor + '">' + formatRupiah(split.price) + '</span>' +
                   '</div>' +
                 '</div>';
             }).join('');
@@ -1797,7 +1797,314 @@
           : 'https://wa.me/?text=' + encoded;
       }
 
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function generateReportImageBlob() {
+        const sorted = getSortedCustomers('asc');
+        const totals = calculateTotals();
+        const includeRecap = el.chkIncludeRecapWA && el.chkIncludeRecapWA.checked && sorted.length > 0;
+        const recap = includeRecap ? calculateProductRecap() : [];
+
+        const W = 720;
+        const padX = 32;
+        const innerW = W - padX * 2;
+        const rowH = 30;
+
+        // Hitung tinggi kanvas terlebih dahulu
+        let totalH = 128; // header
+        if (sorted.length === 0) {
+          totalH += 64;
+        } else {
+          sorted.forEach(function (c) {
+            totalH += 36; // header No. X
+            totalH += (c.items || []).length * rowH;
+            (c.items || []).forEach(function (it) {
+              if (it.payment === 'campur') totalH += 20;
+            });
+            if ((c.items || []).length > 1) totalH += 28; // subtotal
+            totalH += 16; // jarak antar pelanggan
+          });
+        }
+        if (recap.length > 0) {
+          totalH += 44 + recap.length * 28 + 18;
+        }
+        totalH += 148; // box ringkasan total
+        totalH += 68;  // footer watermark amat-bajualan
+
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = W * scale;
+        canvas.height = totalH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Background terang Soft UI
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, totalH);
+
+        // Header hijau gelap elegan
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(0, 0, W, 108);
+
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+        ctx.fillText('LAPORAN TRANSAKSI HARIAN', padX, 34);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+        const storeTitle = (state.storeName && state.storeName.trim()) ? state.storeName.trim() : 'Catatan Penjualan';
+        ctx.fillText(storeTitle, padX, 66);
+
+        ctx.fillStyle = '#d1fae5';
+        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+        ctx.fillText(formatDateIndo(state.reportDate) + '  •  ' + totals.customerCount + ' Pelanggan  •  ' + totals.itemCount + ' Item', padX, 90);
+
+        let y = 128;
+
+        if (sorted.length === 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '600 15px system-ui, -apple-system, sans-serif';
+          ctx.fillText('Belum ada transaksi tercatat hari ini.', padX, y + 30);
+          y += 64;
+        } else {
+          sorted.forEach(function (cust) {
+            const items = cust.items || [];
+            let cardH = 36 + items.length * rowH + (items.length > 1 ? 28 : 0);
+            items.forEach(function (it) { if (it.payment === 'campur') cardH += 20; });
+
+            drawRoundRect(ctx, padX, y, innerW, cardH, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Header pelanggan
+            ctx.fillStyle = '#ecfdf5';
+            drawRoundRect(ctx, padX + 1, y + 1, innerW - 2, 32, 11);
+            ctx.fill();
+            ctx.fillRect(padX + 1, y + 20, innerW - 2, 13);
+
+            ctx.fillStyle = '#065f46';
+            ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+            ctx.fillText('No. ' + cust.no, padX + 14, y + 22);
+
+            let iy = y + 36;
+            items.forEach(function (item) {
+              const split = getItemSplit(item);
+              let label = labelBarang(item);
+              if (split.mode === 'qr') label += ' (QR)';
+              if (split.mode === 'campur') label += ' (Campur)';
+
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+              const maxNameW = innerW - 150;
+              let drawText = label;
+              while (ctx.measureText(drawText).width > maxNameW && drawText.length > 4) {
+                drawText = drawText.slice(0, -2) + '…';
+              }
+              ctx.fillText('• ' + drawText, padX + 14, iy + 20);
+
+              ctx.textAlign = 'right';
+              ctx.fillStyle = split.mode === 'qr' ? '#4338ca' : (split.mode === 'campur' ? '#6d28d9' : '#0f172a');
+              ctx.font = '700 14px system-ui, -apple-system, sans-serif';
+              ctx.fillText(formatRupiah(split.price), padX + innerW - 14, iy + 20);
+              ctx.textAlign = 'left';
+
+              iy += rowH;
+              if (split.mode === 'campur') {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+                ctx.fillText('   QR ' + formatRupiah(split.qr) + ' + Tunai ' + formatRupiah(split.tunai), padX + 14, iy + 12);
+                iy += 20;
+              }
+            });
+
+            if (items.length > 1) {
+              ctx.strokeStyle = '#f1f5f9';
+              ctx.beginPath();
+              ctx.moveTo(padX + 14, iy + 2);
+              ctx.lineTo(padX + innerW - 14, iy + 2);
+              ctx.stroke();
+
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#065f46';
+              ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+              ctx.fillText('Subtotal: ' + formatRupiah(getCustomerTotals(cust).total), padX + innerW - 14, iy + 20);
+              ctx.textAlign = 'left';
+            }
+
+            y += cardH + 12;
+          });
+        }
+
+        // Rekap Produk
+        if (recap.length > 0) {
+          y += 6;
+          const rH = 38 + recap.length * 28;
+          drawRoundRect(ctx, padX, y, innerW, rH, 12);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+          ctx.fillText('REKAP PRODUK HARI INI', padX + 14, y + 24);
+
+          let ry = y + 38;
+          recap.forEach(function (r) {
+            const tags = [];
+            if (r.qrCount > 0) tags.push(r.qrCount + ' QR');
+            if (r.mixedCount > 0) tags.push(r.mixedCount + ' Campur');
+            const info = tags.length > 0 ? ' (' + tags.join(', ') + ')' : '';
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+            ctx.fillText(r.displayName + ' ×' + r.count + info, padX + 14, ry + 18);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+            ctx.fillText(formatRupiah(r.totalAmount), padX + innerW - 14, ry + 18);
+            ctx.textAlign = 'left';
+            ry += 28;
+          });
+          y += rH + 14;
+        }
+
+        // Box Ringkasan Total
+        drawRoundRect(ctx, padX, y, innerW, 118, 14);
+        ctx.fillStyle = '#ecfdf5';
+        ctx.fill();
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#065f46';
+        ctx.fillText('Total Tunai', padX + 18, y + 30);
+        ctx.textAlign = 'right';
+        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
+        ctx.fillText(formatRupiah(totals.tunai), padX + innerW - 18, y + 30);
+        ctx.textAlign = 'left';
+
+        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#3730a3';
+        ctx.fillText('Total QR (QRIS)', padX + 18, y + 56);
+        ctx.textAlign = 'right';
+        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
+        ctx.fillText(formatRupiah(totals.qr), padX + innerW - 18, y + 56);
+        ctx.textAlign = 'left';
+
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX + 18, y + 70);
+        ctx.lineTo(padX + innerW - 18, y + 70);
+        ctx.stroke();
+
+        ctx.fillStyle = '#064e3b';
+        ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText('TOTAL KESELURUHAN', padX + 18, y + 98);
+        ctx.textAlign = 'right';
+        ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText(formatRupiah(totals.total), padX + innerW - 18, y + 98);
+        ctx.textAlign = 'left';
+
+        y += 144;
+
+        // Footer tanda / watermark https://amat-bajualan.vercel.app/ dengan centang hijau gelap
+        const markText = 'https://amat-bajualan.vercel.app/';
+        ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+        const tw = ctx.measureText(markText).width;
+        const iconSize = 18;
+        const totalMarkW = iconSize + 8 + tw;
+        const mx = (W - totalMarkW) / 2;
+
+        // Lingkaran centang hijau gelap
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.arc(mx + iconSize / 2, y + 6, iconSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(mx + 5, y + 6);
+        ctx.lineTo(mx + 8.5, y + 9.5);
+        ctx.lineTo(mx + 13.5, y + 2.5);
+        ctx.stroke();
+
+        ctx.fillStyle = '#065f46';
+        ctx.fillText(markText, mx + iconSize + 8, y + 10);
+
+        return new Promise(function (resolve) {
+          canvas.toBlob(function (blob) { resolve(blob); }, 'image/png');
+        });
+      }
+
+      async function shareOrDownloadReportImage() {
+        try {
+          const blob = await generateReportImageBlob();
+          if (!blob) {
+            showToast('Gagal membuat gambar laporan.', 'error');
+            return;
+          }
+          const filename = 'laporan-' + (state.reportDate || getTodayISO()) + '.png';
+          const file = new File([blob], filename, { type: 'image/png' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Laporan Transaksi ' + formatDateIndo(state.reportDate)
+            });
+            showToast('Gambar siap dikirim!', 'success');
+            return;
+          }
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          showToast('Gambar laporan berhasil diunduh!', 'success');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('Gagal membuat/membagikan gambar laporan.', 'error');
+        }
+      }
+
+      function ensureWAImageButton() {
+        if (!el.btnCopyWA || document.getElementById('btnDownloadWAImg')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'btnDownloadWAImg';
+        btn.className = 'w-full mt-2 py-2.5 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-sm';
+        btn.textContent = 'Jadikan Gambar (PNG) & Kirim ke Bos';
+        btn.addEventListener('click', shareOrDownloadReportImage);
+        const parent = el.btnCopyWA.parentElement;
+        if (parent && parent.parentElement) {
+          parent.parentElement.insertBefore(btn, parent.nextSibling);
+        }
+      }
+
       function openWAModal() {
+        ensureWAImageButton();
         const heldNos = getAllHeldNumbers();
         if (heldNos.length > 0) {
           el.waHeldWarning.textContent = 'Perhatian: Masih ada pelanggan berstatus Tunda / Masih Nambah (' + heldNos.map(function (n) { return 'No. ' + n; }).join(', ') + '). Pastikan semua belanjaannya sudah selesai dicatat sebelum dikirim ke bos.';

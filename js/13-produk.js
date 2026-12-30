@@ -44,18 +44,7 @@
       if (pilih) dipilih[dipilih.has(p.id) ? 'delete' : 'add'](p.id);
       else if (t.dataset.aksi === 'pindah') return pindah([p.id]);
       else if (t.dataset.aksi === 'hapus') return w.konfirmasi('Hapus Produk?', p.name, () => { w.state.products = w.state.products.filter((x) => x !== p); w.simpan(); });
-      else if (t.dataset.aksi === 'edit') {
-        const nama = (prompt('Nama produk', p.name) || '').trim();
-        if (!nama) return;
-        if (w.state.products.some((x) => x !== p && w.kunci(x.name) === w.kunci(nama))) return alert('Nama itu sudah dipakai.');
-        const harga = prompt('Harga satuan (angka penuh, contoh 1000)', p.price);
-        if (harga === null) return;
-        if (berubah(p)) localStorage.setItem('harga_berubah', JSON.stringify(w.daftarBerubah().map((k) => k === w.kunci(p.name) ? w.kunci(nama) : k)));
-        p.name = nama;
-        const bersih = harga.replace(/\D/g, '');
-        p.price = bersih !== '' ? Number(bersih) : p.price;
-        return w.simpan();
-      } else return;
+      else if (t.dataset.aksi === 'edit') return bukaModalEdit(p); else return;
     }
     gambar();
   });
@@ -79,4 +68,39 @@
   }
   document.addEventListener('warung:render', () => { gambar(); gambarArsip(); });
   gambar(); gambarArsip();
+
+  let produkSedangEdit = null;
+  const modalEdit = document.createElement('div');
+  modalEdit.id = 'modalEditProduk';
+  modalEdit.hidden = true;
+  modalEdit.innerHTML = '<div class="kartu">' +
+    '<h3>Edit Produk</h3>' +
+    '<label for="mEditNama">Nama produk</label><input id="mEditNama" type="text">' +
+    '<label for="mEditHarga">Harga satuan (Rp penuh)</label><input id="mEditHarga" type="number" inputmode="numeric">' +
+    '<div class="tombol-bar"><button type="button" class="btn-batal" id="mEditBatal">Batal</button><button type="button" class="btn-simpan" id="mEditSimpan">Simpan</button></div>' +
+    '</div>';
+  document.body.appendChild(modalEdit);
+  function bukaModalEdit(p) {
+    produkSedangEdit = p;
+    $('#mEditNama').value = p.name;
+    $('#mEditHarga').value = p.price || '';
+    modalEdit.hidden = false;
+    setTimeout(() => $('#mEditNama').focus(), 50);
+  }
+  modalEdit.addEventListener('click', (e) => {
+    if (e.target === modalEdit || e.target.id === 'mEditBatal') modalEdit.hidden = true;
+  });
+  $('#mEditSimpan').addEventListener('click', () => {
+    const p = produkSedangEdit;
+    if (!p) return;
+    const nama = $('#mEditNama').value.trim();
+    if (!nama) return alert('Nama produk tidak boleh kosong.');
+    if (w.state.products.some((x) => x !== p && w.kunci(x.name) === w.kunci(nama))) return alert('Nama itu sudah dipakai.');
+    const bersih = String($('#mEditHarga').value || '').replace(/\D/g, '');
+    if (berubah(p)) localStorage.setItem('harga_berubah', JSON.stringify(w.daftarBerubah().map((k) => k === w.kunci(p.name) ? w.kunci(nama) : k)));
+    p.name = nama;
+    if (bersih !== '') p.price = Number(bersih);
+    modalEdit.hidden = true;
+    w.simpan();
+  });
 })();
