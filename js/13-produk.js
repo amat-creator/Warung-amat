@@ -126,6 +126,63 @@
       .sort((a, b) => String(b.tgl).localeCompare(String(a.tgl)));
   }
 
+  function ubahTanggalArsip(tglLama) {
+    const tglBaru = prompt('Ubah tanggal "' + tglLama + '" ke tanggal baru (YYYY-MM-DD):', tglLama);
+    if (!tglBaru) return;
+    const bersih = tglBaru.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bersih)) {
+      alert('Format tanggal harus YYYY-MM-DD (contoh: 2026-12-30).');
+      return;
+    }
+    if (bersih === tglLama) return;
+
+    const sedangAktif = (tglLama === w.state.reportDate);
+    let data = bacaArsip();
+    const sumber = sedangAktif
+      ? JSON.parse(JSON.stringify(w.state.customers || []))
+      : ((data.find((h) => h.tgl === tglLama) || {}).customers || []);
+
+    const adaTujuan = (bersih === w.state.reportDate)
+      ? (w.state.customers || [])
+      : ((data.find((h) => h.tgl === bersih) || {}).customers || []);
+
+    let hasil = sumber;
+    if (adaTujuan.length > 0) {
+      const gabung = confirm('Tanggal ' + bersih + ' sudah ada ' + adaTujuan.length + ' pelanggan. Gabungkan transaksi?');
+      if (!gabung) return;
+      let maxNo = adaTujuan.reduce((m, c) => (c.no > m ? c.no : m), 0);
+      hasil = adaTujuan.concat(sumber.map((c) => Object.assign({}, c, { no: ++maxNo })));
+    }
+
+    // Hapus tanggal lama dari arsip
+    data = data.filter((h) => h.tgl !== tglLama && h.tgl !== bersih);
+    if (hasil.length > 0) {
+      data.push({ tgl: bersih, customers: hasil });
+    }
+    tulisArsip(data);
+
+    if (sedangAktif) {
+      w.state.reportDate = bersih;
+      w.state.customers = hasil;
+      localStorage.setItem('cpq_empty_customers_v1', JSON.stringify(w.state.customers));
+      simpanSettingsAktif();
+    } else if (bersih === w.state.reportDate) {
+      w.state.customers = hasil;
+      localStorage.setItem('cpq_empty_customers_v1', JSON.stringify(w.state.customers));
+    }
+    w.simpan();
+  }
+
+  function hapusArsipTanggal(tglHapus) {
+    if (tglHapus === w.state.reportDate) {
+      alert('Tanggal yang sedang aktif tidak bisa dihapus dari sini.');
+      return;
+    }
+    if (!confirm('Hapus arsip tanggal ' + tglHapus + '? Data tidak bisa dikembalikan.')) return;
+    tulisArsip(bacaArsip().filter((h) => h.tgl !== tglHapus));
+    gambarArsip();
+  }
+
   let tglDari = '', tglSampai = '';
   arsip.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
@@ -139,6 +196,10 @@
       gambarOmset();
     } else if (btn.dataset.bukaTgl) {
       gantiTanggalAktif(btn.dataset.bukaTgl);
+    } else if (btn.dataset.ubahTgl) {
+      ubahTanggalArsip(btn.dataset.ubahTgl);
+    } else if (btn.dataset.hapusTgl) {
+      hapusArsipTanggal(btn.dataset.hapusTgl);
     }
   });
 
@@ -186,7 +247,11 @@
             const aktif = h.tgl === w.state.reportDate ? ' (Aktif)' : '';
             return '<div class="item-arsip">' +
               '<span><strong>' + w.esc(h.tgl) + aktif + '</strong><br><small>' + w.rp(t.total) + ' · ' + t.plg + ' plg</small></span>' +
-              (h.tgl === w.state.reportDate ? '' : '<button type="button" data-buka-tgl="' + w.esc(h.tgl) + '">Buka</button>') +
+              '<div style="display:flex;gap:4px;">' +
+                (h.tgl === w.state.reportDate ? '' : '<button type="button" data-buka-tgl="' + w.esc(h.tgl) + '">Buka</button>') +
+                '<button type="button" data-ubah-tgl="' + w.esc(h.tgl) + '">Ubah Tgl</button>' +
+                (h.tgl === w.state.reportDate ? '' : '<button type="button" data-hapus-tgl="' + w.esc(h.tgl) + '" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;">Hapus</button>') +
+              '</div>' +
             '</div>';
           }).join('') +
         '</div>' +
