@@ -1722,9 +1722,149 @@
       }
 
       /* ---------------------------------------------------------------
-         8. PEMBUATAN LAPORAN WHATSAPP KE BOS
+         8. PEMBUATAN LAPORAN WHATSAPP KE BOS (DUKUNG RENTANG TANGGAL)
       ---------------------------------------------------------------- */
+      let waRangeMode = '1hari'; // '1hari' | '7hari' | '30hari' | 'custom'
+      let waRangeFrom = '';
+      let waRangeTo = '';
+
+      function shiftISODate(iso, deltaDays) {
+        const p = String(iso || getTodayISO()).split('-');
+        const dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+        dt.setDate(dt.getDate() + deltaDays);
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      }
+
+      function getAllDaysForWA() {
+        const map = new Map();
+        try {
+          const arsip = JSON.parse(localStorage.getItem('arsip')) || [];
+          arsip.forEach(function (h) {
+            if (h && h.tgl) map.set(h.tgl, Array.isArray(h.customers) ? h.customers : []);
+          });
+        } catch (e) {}
+        if (state.reportDate) map.set(state.reportDate, state.customers || []);
+        return Array.from(map.entries())
+          .map(function (entry) { return { tgl: entry[0], customers: entry[1] }; })
+          .sort(function (a, b) { return String(a.tgl).localeCompare(String(b.tgl)); });
+      }
+
+      function getSelectedDaysForWA() {
+        const to = waRangeTo || state.reportDate || getTodayISO();
+        const from = waRangeFrom || to;
+        return getAllDaysForWA().filter(function (h) {
+          if (h.tgl < from || h.tgl > to) return false;
+          return h.customers.length > 0 || (from === to && h.tgl === to);
+        });
+      }
+
+      function calcDayTotalsWA(customers) {
+        let total = 0, tunai = 0, qr = 0, itemCount = 0;
+        (customers || []).forEach(function (c) {
+          (c.items || []).forEach(function (it) {
+            const sp = getItemSplit(it);
+            total += sp.price; tunai += sp.tunai; qr += sp.qr; itemCount++;
+          });
+        });
+        return { total: total, tunai: tunai, qr: qr, itemCount: itemCount, customerCount: (customers || []).length };
+      }
+
+      function ensureWARangePicker() {
+        if (!el.waPreviewText || document.getElementById('waRangeBox')) return;
+        const box = document.createElement('div');
+        box.id = 'waRangeBox';
+        box.className = 'mb-2 p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-2';
+        box.innerHTML =
+          '<div class="grid grid-cols-4 gap-1">' +
+            '<button type="button" data-wa-mode="1hari" class="wa-mode-btn py-1 rounded-lg text-[11px] font-bold border">1 Hari</button>' +
+            '<button type="button" data-wa-mode="7hari" class="wa-mode-btn py-1 rounded-lg text-[11px] font-bold border">7 Hari</button>' +
+            '<button type="button" data-wa-mode="30hari" class="wa-mode-btn py-1 rounded-lg text-[11px] font-bold border">1 Bulan</button>' +
+            '<button type="button" data-wa-mode="custom" class="wa-mode-btn py-1 rounded-lg text-[11px] font-bold border">Pilih Tgl</button>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 text-[11px]">' +
+            '<input id="waInpFrom" type="date" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 bg-white">' +
+            '<span class="text-slate-500">s/d</span>' +
+            '<input id="waInpTo" type="date" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 bg-white">' +
+          '</div>';
+
+        const parent = el.waPreviewText.parentElement;
+        if (parent) parent.insertBefore(box, el.waPreviewText);
+
+        function refreshBtns() {
+          box.querySelectorAll('.wa-mode-btn').forEach(function (b) {
+            const active = b.dataset.waMode === waRangeMode;
+            b.className = active
+              ? 'wa-mode-btn py-1 rounded-lg text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white'
+              : 'wa-mode-btn py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-600';
+          });
+          document.getElementById('waInpFrom').value = waRangeFrom;
+          document.getElementById('waInpTo').value = waRangeTo;
+        }
+
+        function applyMode(mode) {
+          waRangeMode = mode;
+          const anchor = state.reportDate || getTodayISO();
+          if (mode === '1hari') { waRangeFrom = anchor; waRangeTo = anchor; }
+          else if (mode === '7hari') { waRangeFrom = shiftISODate(anchor, -6); waRangeTo = anchor; }
+          else if (mode === '30hari') { waRangeFrom = shiftISODate(anchor, -29); waRangeTo = anchor; }
+          refreshBtns();
+          el.waPreviewText.value = buildWhatsAppReportText();
+          updateWALinkHref();
+        }
+
+        box.addEventListener('click', function (e) {
+          const btn = e.target.closest('.wa-mode-btn');
+          if (!btn) return;
+          applyMode(btn.dataset.waMode);
+        });
+        box.addEventListener('change', function (e) {
+          if (e.target.id === 'waInpFrom' || e.target.id === 'waInpTo') {
+            waRangeMode = 'custom';
+            waRangeFrom = document.getElementById('waInpFrom').value || state.reportDate;
+            waRangeTo = document.getElementById('waInpTo').value || waRangeFrom;
+            if (waRangeFrom > waRangeTo) { const tmp = waRangeFrom; waRangeFrom = waRangeTo; waRangeTo = tmp; }
+            refreshBtns();
+            el.waPreviewText.value = buildWhatsAppReportText();
+            updateWALinkHref();
+          }
+        });
+
+        box._syncWA = function () {
+          waRangeMode = '1hari';
+          waRangeFrom = state.reportDate || getTodayISO();
+          waRangeTo = waRangeFrom;
+          refreshBtns();
+        };
+        box._syncWA();
+      }
+
       function buildWhatsAppReportText() {
+        const isMulti = waRangeFrom && waRangeTo && waRangeFrom !== waRangeTo;
+        if (isMulti) {
+          const days = getSelectedDaysForWA();
+          let grandTotal = 0, grandTunai = 0, grandQR = 0, grandPlg = 0, grandBrg = 0;
+          const lines = [];
+          lines.push('*LAPORAN PENJUALAN PERIODE*');
+          lines.push('Periode: ' + formatDateIndo(waRangeFrom) + ' s/d ' + formatDateIndo(waRangeTo));
+          if (state.storeName && state.storeName.trim()) lines.push('Toko: ' + state.storeName.trim());
+          lines.push('--------------------------------');
+          if (days.length === 0) {
+            lines.push('(Tidak ada transaksi pada periode ini)');
+          } else {
+            days.forEach(function (h) {
+              const t = calcDayTotalsWA(h.customers);
+              grandTotal += t.total; grandTunai += t.tunai; grandQR += t.qr;
+              grandPlg += t.customerCount; grandBrg += t.itemCount;
+              lines.push('• ' + h.tgl + ' : *' + formatRupiah(t.total) + '* (' + t.customerCount + ' plg, Tunai ' + formatRupiah(t.tunai) + ', QR ' + formatRupiah(t.qr) + ')');
+            });
+          }
+          lines.push('--------------------------------');
+          lines.push('Total Tunai : ' + formatRupiah(grandTunai));
+          lines.push('Total QR (QRIS) : ' + formatRupiah(grandQR));
+          lines.push('*TOTAL OMSET (' + days.length + ' hari) : ' + formatRupiah(grandTotal) + '*');
+          lines.push('Total Pelanggan : ' + grandPlg + ' orang (' + grandBrg + ' barang)');
+          return lines.join('\n');
+        }
         const sorted = getSortedCustomers('asc');
         const totals = calculateTotals();
         const lines = [];
@@ -2062,6 +2202,22 @@
       }
 
       async function generateReportImageFiles() {
+        const isMulti = waRangeFrom && waRangeTo && waRangeFrom !== waRangeTo;
+        if (isMulti) {
+          const days = getSelectedDaysForWA();
+          let grandTotal = 0, grandTunai = 0, grandQR = 0, grandPlg = 0, grandBrg = 0;
+          const summaryRows = days.map(function (h) {
+            const t = calcDayTotalsWA(h.customers);
+            grandTotal += t.total; grandTunai += t.tunai; grandQR += t.qr;
+            grandPlg += t.customerCount; grandBrg += t.itemCount;
+            return { no: h.tgl, items: [{ name: t.customerCount + ' plg • Tunai ' + formatRupiah(t.tunai) + ' • QR ' + formatRupiah(t.qr), price: t.total, payment: 'tunai', qrAmount: 0 }] };
+          });
+          const allTotals = { total: grandTotal, tunai: grandTunai, qr: grandQR, customerCount: grandPlg, itemCount: grandBrg };
+          const dateTag = waRangeFrom + '_sd_' + waRangeTo;
+          const canvas = drawReportPageCanvas(summaryRows, 0, 1, allTotals, []);
+          const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/png'); });
+          return blob ? [new File([blob], 'laporan-' + dateTag + '.png', { type: 'image/png' })] : [];
+        }
         const sorted = getSortedCustomers('asc');
         const allTotals = calculateTotals();
         const includeRecap = el.chkIncludeRecapWA && el.chkIncludeRecapWA.checked && sorted.length > 0;
@@ -2148,6 +2304,9 @@
 
       function openWAModal() {
         ensureWAImageButton();
+        ensureWARangePicker();
+        const rBox = document.getElementById('waRangeBox');
+        if (rBox && rBox._syncWA) rBox._syncWA();
         const heldNos = getAllHeldNumbers();
         if (heldNos.length > 0) {
           el.waHeldWarning.textContent = 'Perhatian: Masih ada pelanggan berstatus Tunda / Masih Nambah (' + heldNos.map(function (n) { return 'No. ' + n; }).join(', ') + '). Pastikan semua belanjaannya sudah selesai dicatat sebelum dikirim ke bos.';

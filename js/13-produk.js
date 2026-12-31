@@ -57,14 +57,141 @@
   const arsip = document.createElement('details');
   arsip.id = 'arsip';
   $('#halRiwayat').prepend(arsip);
+
+  function bacaArsip() {
+    try { return JSON.parse(localStorage.getItem('arsip')) || []; } catch (e) { return []; }
+  }
+  function tulisArsip(data) {
+    data.sort((a, b) => String(b.tgl).localeCompare(String(a.tgl)));
+    localStorage.setItem('arsip', JSON.stringify(data.slice(0, 180)));
+  }
+  function simpanHariKeArsip(tgl, customers) {
+    if (!tgl) return;
+    let data = bacaArsip().filter((h) => h.tgl !== tgl);
+    if (Array.isArray(customers) && customers.length > 0) {
+      data.push({ tgl: tgl, customers: JSON.parse(JSON.stringify(customers)) });
+    }
+    tulisArsip(data);
+  }
+  function simpanSettingsAktif() {
+    try {
+      const s = JSON.parse(localStorage.getItem('cpq_empty_settings_v1')) || {};
+      s.reportDate = w.state.reportDate;
+      s.storeName = w.state.storeName || '';
+      s.bossPhone = w.state.bossPhone || '';
+      localStorage.setItem('cpq_empty_settings_v1', JSON.stringify(s));
+    } catch (e) {}
+  }
+  function gantiTanggalAktif(tglBaru) {
+    if (!tglBaru || tglBaru === w.state.reportDate) return;
+    // Simpan data hari yang sedang dibuka ke arsip tanpa menghapusnya
+    simpanHariKeArsip(w.state.reportDate, w.state.customers);
+    // Ambil data tanggal tujuan (jika belum ada, otomatis kosong = Rp 0)
+    const arsipData = bacaArsip();
+    const target = arsipData.find((h) => h.tgl === tglBaru);
+    w.state.reportDate = tglBaru;
+    w.state.customers = target && Array.isArray(target.customers)
+      ? JSON.parse(JSON.stringify(target.customers))
+      : [];
+    w.state.pendingDrafts = [];
+    localStorage.setItem('cpq_empty_customers_v1', JSON.stringify(w.state.customers));
+    localStorage.setItem('cpq_empty_pending_drafts_v1', '[]');
+    simpanSettingsAktif();
+    const noInp = $('#inputNo');
+    if (noInp) {
+      const maxNo = w.state.customers.reduce((m, c) => (c.no > m ? c.no : m), 0);
+      noInp.value = maxNo + 1;
+    }
+    w.simpan();
+  }
+  function hitungTotalCustomers(customers) {
+    let total = 0, tunai = 0, qr = 0, brg = 0;
+    (customers || []).forEach((c) => (c.items || []).forEach((i) => {
+      const p = Math.max(0, Math.round(Number(i.price) || 0));
+      total += p; brg++;
+      if (i.payment === 'qr') qr += p;
+      else if (i.payment === 'campur') {
+        const q = Math.min(p, Math.max(0, Math.round(Number(i.qrAmount) || 0)));
+        qr += q; tunai += (p - q);
+      } else tunai += p;
+    }));
+    return { total, tunai, qr, brg, plg: (customers || []).length };
+  }
+  function ambilSemuaHari() {
+    const map = new Map();
+    bacaArsip().forEach((h) => { if (h && h.tgl) map.set(h.tgl, h.customers || []); });
+    if (w.state.reportDate) map.set(w.state.reportDate, w.state.customers || []);
+    return Array.from(map.entries())
+      .map(([tgl, customers]) => ({ tgl, customers }))
+      .sort((a, b) => String(b.tgl).localeCompare(String(a.tgl)));
+  }
+
+  let tglDari = '', tglSampai = '';
+  arsip.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.id === 'btnBukaTgl') {
+      const inp = $('#inpTglAktif');
+      if (inp && inp.value) gantiTanggalAktif(inp.value);
+    } else if (btn.id === 'btnCekOmset') {
+      tglDari = ($('#inpOmsetDari') && $('#inpOmsetDari').value) || '';
+      tglSampai = ($('#inpOmsetSampai') && $('#inpOmsetSampai').value) || '';
+      gambarOmset();
+    } else if (btn.dataset.bukaTgl) {
+      gantiTanggalAktif(btn.dataset.bukaTgl);
+    }
+  });
+
+  function gambarOmset() {
+    const hasilEl = $('#hasilOmset');
+    if (!hasilEl) return;
+    const semua = ambilSemuaHari().filter((h) => {
+      if (tglDari && h.tgl < tglDari) return false;
+      if (tglSampai && h.tgl > tglSampai) return false;
+      return h.customers.length > 0;
+    });
+    let total = 0, tunai = 0, qr = 0, brg = 0, plg = 0;
+    semua.forEach((h) => {
+      const t = hitungTotalCustomers(h.customers);
+      total += t.total; tunai += t.tunai; qr += t.qr; brg += t.brg; plg += t.plg;
+    });
+    hasilEl.innerHTML =
+      '<div class="omset-box">' +
+        '<div><strong>Omset ' + semua.length + ' hari: ' + w.rp(total) + '</strong></div>' +
+        '<div class="omset-sub">Tunai: ' + w.rp(tunai) + ' · QR: ' + w.rp(qr) + ' · ' + plg + ' plg · ' + brg + ' brg</div>' +
+      '</div>';
+  }
+
   function gambarArsip() {
-    let data = [];
-    try { data = JSON.parse(localStorage.getItem('arsip')) || []; } catch (e) {}
-    arsip.innerHTML = '<summary>🗂 Arsip harian (' + data.length + ')</summary><div>' + data.map((h) => {
-      const barang = h.customers.flatMap((c) => c.items.map((i) => ({ no: c.no, i })));
-      return '<details><summary class="tabular-nums">' + w.esc(h.tgl) + ' — ' + w.rp(barang.reduce((n, b) => n + b.i.price, 0)) + '</summary>' +
-        barang.map((b) => '<p>No. ' + b.no + ' · ' + w.esc(w.label(b.i)) + ' — ' + w.rp(b.i.price) + '</p>').join('') + '</details>';
-    }).join('') + '</div>';
+    const semua = ambilSemuaHari().filter((h) => h.customers.length > 0 || h.tgl === w.state.reportDate);
+    if (!tglDari) tglDari = w.state.reportDate;
+    if (!tglSampai) tglSampai = w.state.reportDate;
+    arsip.innerHTML =
+      '<summary>📅 Tanggal: ' + w.esc(w.state.reportDate) + ' · Arsip (' + semua.length + ')</summary>' +
+      '<div class="panel-tgl">' +
+        '<div class="baris-tgl">' +
+          '<input id="inpTglAktif" type="date" value="' + w.esc(w.state.reportDate) + '">' +
+          '<button type="button" id="btnBukaTgl">Buka / Mulai</button>' +
+        '</div>' +
+        '<div class="baris-tgl" style="margin-top:6px">' +
+          '<input id="inpOmsetDari" type="date" value="' + w.esc(tglDari) + '">' +
+          '<span>s/d</span>' +
+          '<input id="inpOmsetSampai" type="date" value="' + w.esc(tglSampai) + '">' +
+          '<button type="button" id="btnCekOmset">Hitung</button>' +
+        '</div>' +
+        '<div id="hasilOmset"></div>' +
+        '<div class="daftar-arsip">' +
+          semua.map((h) => {
+            const t = hitungTotalCustomers(h.customers);
+            const aktif = h.tgl === w.state.reportDate ? ' (Aktif)' : '';
+            return '<div class="item-arsip">' +
+              '<span><strong>' + w.esc(h.tgl) + aktif + '</strong><br><small>' + w.rp(t.total) + ' · ' + t.plg + ' plg</small></span>' +
+              (h.tgl === w.state.reportDate ? '' : '<button type="button" data-buka-tgl="' + w.esc(h.tgl) + '">Buka</button>') +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    gambarOmset();
   }
   document.addEventListener('warung:render', () => { gambar(); gambarArsip(); });
   gambar(); gambarArsip();
