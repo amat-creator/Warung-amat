@@ -279,3 +279,107 @@ body[data-hal="produk"] :is(#halKasir, #halRiwayat, #ringkasan, #heldCustomersBa
 #arsip > div { max-height: 40vh; overflow-y: auto; margin-top: 6px; }
 #arsip details { padding: 6px 0; border-top: 1px solid #f1f5f9; }
 #arsip p { padding: 2px 0 2px 10px; color: #475569; font-variant-numeric: tabular-nums; }
+
+/* ===== Riwayat Lebih Lega: Ringkasan Tipis & Footer Ringkas ===== */
+@media screen {
+  /* 1. Rapatkan jarak vertikal utama di halaman Riwayat */
+  body[data-hal="riwayat"] main {
+    gap: 0.35rem !important;
+    padding-top: 0.4rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+
+  /* 2. Ubah 4 kartu KPI besar (#ringkasan) jadi strip 1 baris tipis */
+  body[data-hal="riwayat"] #ringkasan {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    flex-shrink: 0;
+  }
+  body[data-hal="riwayat"] #ringkasan > div {
+    padding: 5px 6px !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+  body[data-hal="riwayat"] #ringkasan p:first-child,
+  body[data-hal="riwayat"] #ringkasan .uppercase {
+    font-size: 9px !important;
+    line-height: 1.1 !important;
+    letter-spacing: 0 !important;
+  }
+  body[data-hal="riwayat"] #ringkasan #statTotal,
+  body[data-hal="riwayat"] #ringkasan #statTunai,
+  body[data-hal="riwayat"] #ringkasan #statQR,
+  body[data-hal="riwayat"] #ringkasan #statCustomerCount {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    margin-top: 2px !important;
+  }
+  /* Sembunyikan teks keterangan kecil yang memakan tempat */
+  body[data-hal="riwayat"] #statItemCount,
+  body[data-hal="riwayat"] #statTunaiPct,
+  body[data-hal="riwayat"] #statQRCount,
+  body[data-hal="riwayat"] #statNextNoLabel {
+    display: none !important;
+  }
+
+  /* 3. Rapatkan kotak Arsip Harian & Panel Tanggal / Omset */
+  body[data-hal="riwayat"] #arsip {
+    padding: 6px 10px !important;
+    margin-bottom: 4px !important;
+    border-radius: 10px !important;
+  }
+  #arsip .panel-tgl { margin-top: 6px; }
+  #arsip .baris-tgl { display: flex; align-items: center; gap: 6px; }
+  #arsip .baris-tgl input[type="date"] {
+    flex: 1; min-width: 0; padding: 5px 6px; font-size: 11px;
+    border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+  }
+  #arsip .baris-tgl button, #arsip .item-arsip button {
+    padding: 5px 10px; font-size: 11px; font-weight: 700;
+    border-radius: 8px; border: 1px solid #a7f3d0;
+    background: #ecfdf5; color: #065f46; white-space: nowrap;
+  }
+  #arsip .omset-box {
+    margin-top: 6px; padding: 7px 10px; border-radius: 8px;
+    background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 11px;
+  }
+  #arsip .omset-sub { font-size: 10px; color: #047857; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  #arsip .daftar-arsip { margin-top: 6px; max-height: 24vh; overflow-y: auto; }
+  #arsip .item-arsip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 0; border-top: 1px solid #f1f5f9; font-size: 11px;
+  }
+
+  /* 4. Rapatkan judul, tab, tombol urutan, pencarian & filter */
+  body[data-hal="riwayat"] #halRiwayat #tableTitle {
+    font-size: 13px !important;
+  }
+  body[data-hal="riwayat"] #halRiwayat #tableSubtitle {
+    display: none !important;
+  }
+  body[data-hal="riwayat"] #halRiwayat #searchInput {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    font-size: 12px !important;
+  }
+  body[data-hal="riwayat"] #halRiwayat #ledgerHeaderRow {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    font-size: 10px !important;
+  }
+
+  /* 5. Sembunyikan baris Total yang dobel di bawah & rapikan tombol Kosongkan */
+  body[data-hal="riwayat"] #tableFooterSummary {
+    display: none !important;
+  }
+  body[data-hal="riwayat"] #btnNewDayMobile {
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+  }
+  body[data-hal="riwayat"] #tableFooterSummary + *,
+  body[data-hal="riwayat"] #halRiwayat > div > div:last-child {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+}
