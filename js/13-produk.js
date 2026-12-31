@@ -173,17 +173,65 @@
     w.simpan();
   }
 
+  const dipilihArsip = new Set();
+
   function hapusArsipTanggal(tglHapus) {
     if (tglHapus === w.state.reportDate) {
       alert('Tanggal yang sedang aktif tidak bisa dihapus dari sini.');
       return;
     }
     if (!confirm('Hapus arsip tanggal ' + tglHapus + '? Data tidak bisa dikembalikan.')) return;
+    dipilihArsip.delete(tglHapus);
     tulisArsip(bacaArsip().filter((h) => h.tgl !== tglHapus));
     gambarArsip();
   }
 
+  function hapusArsipTerpilih() {
+    const daftar = Array.from(dipilihArsip).filter((t) => t !== w.state.reportDate);
+    if (daftar.length === 0) {
+      alert('Centang dulu tanggal arsip yang mau dihapus.');
+      return;
+    }
+    if (!confirm('Hapus ' + daftar.length + ' arsip yang dipilih? Data tidak bisa dikembalikan.')) return;
+    tulisArsip(bacaArsip().filter((h) => !dipilihArsip.has(h.tgl)));
+    dipilihArsip.clear();
+    gambarArsip();
+  }
+
+  function hapusSemuaArsip() {
+    const arsipData = bacaArsip().filter((h) => h.tgl !== w.state.reportDate);
+    const adaAktif = Array.isArray(w.state.customers) && w.state.customers.length > 0;
+    if (arsipData.length === 0 && !adaAktif) {
+      alert('Tidak ada data arsip atau transaksi untuk dihapus.');
+      return;
+    }
+    if (!confirm('Hapus SEMUA ' + arsipData.length + ' arsip harian? Data tidak bisa dikembalikan.')) return;
+    tulisArsip([]);
+    dipilihArsip.clear();
+    if (adaAktif && confirm('Sekalian kosongkan transaksi hari aktif (' + w.state.reportDate + ')?')) {
+      w.state.customers = [];
+      w.state.pendingDrafts = [];
+      localStorage.setItem('cpq_empty_customers_v1', '[]');
+      localStorage.setItem('cpq_empty_pending_drafts_v1', '[]');
+      const noInp = $('#inputNo');
+      if (noInp) noInp.value = 1;
+      w.simpan();
+      return;
+    }
+    gambarArsip();
+  }
+
   let tglDari = '', tglSampai = '';
+  arsip.addEventListener('change', (e) => {
+    const chk = e.target;
+    if (chk.dataset && chk.dataset.pilihTgl) {
+      if (chk.checked) dipilihArsip.add(chk.dataset.pilihTgl);
+      else dipilihArsip.delete(chk.dataset.pilihTgl);
+      const btnHapus = $('#btnHapusDipilih');
+      if (btnHapus) btnHapus.textContent = 'Hapus Dipilih (' + dipilihArsip.size + ')';
+    }
+  });
+
   arsip.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
@@ -194,6 +242,19 @@
       tglDari = ($('#inpOmsetDari') && $('#inpOmsetDari').value) || '';
       tglSampai = ($('#inpOmsetSampai') && $('#inpOmsetSampai').value) || '';
       gambarOmset();
+    } else if (btn.id === 'btnPilihSemuaArsip') {
+      const daftarNonAktif = ambilSemuaHari()
+        .filter((h) => h.customers.length > 0 && h.tgl !== w.state.reportDate)
+        .map((h) => h.tgl);
+      if (daftarNonAktif.length === 0) return;
+      const semuaSudahDipilih = daftarNonAktif.every((t) => dipilihArsip.has(t));
+      if (semuaSudahDipilih) dipilihArsip.clear();
+      else daftarNonAktif.forEach((t) => dipilihArsip.add(t));
+      gambarArsip();
+    } else if (btn.id === 'btnHapusDipilih') {
+      hapusArsipTerpilih();
+    } else if (btn.id === 'btnHapusSemuaArsip') {
+      hapusSemuaArsip();
     } else if (btn.dataset.bukaTgl) {
       gantiTanggalAktif(btn.dataset.bukaTgl);
     } else if (btn.dataset.ubahTgl) {
@@ -241,16 +302,28 @@
           '<button type="button" id="btnCekOmset">Hitung</button>' +
         '</div>' +
         '<div id="hasilOmset"></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">' +
+          '<button type="button" id="btnPilihSemuaArsip" style="padding:4px 8px;font-size:10px;font-weight:700;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;">Pilih Semua</button>' +
+          '<button type="button" id="btnHapusDipilih" style="padding:4px 8px;font-size:10px;font-weight:700;border-radius:7px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;">Hapus Dipilih (' + dipilihArsip.size + ')</button>' +
+          '<button type="button" id="btnHapusSemuaArsip" style="margin-left:auto;padding:4px 8px;font-size:10px;font-weight:700;border-radius:7px;border:1px solid #fda4af;background:#be123c;color:#ffffff;">Hapus Semua</button>' +
+        '</div>' +
         '<div class="daftar-arsip">' +
           semua.map((h) => {
             const t = hitungTotalCustomers(h.customers);
-            const aktif = h.tgl === w.state.reportDate ? ' (Aktif)' : '';
+            const isAktif = h.tgl === w.state.reportDate;
+            const aktif = isAktif ? ' (Aktif)' : '';
+            const cek = dipilihArsip.has(h.tgl) ? ' checked' : '';
             return '<div class="item-arsip">' +
-              '<span><strong>' + w.esc(h.tgl) + aktif + '</strong><br><small>' + w.rp(t.total) + ' · ' + t.plg + ' plg</small></span>' +
+              '<label style="display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;">' +
+                (isAktif
+                  ? '<span style="display:inline-block;width:15px;"></span>'
+                  : '<input type="checkbox" data-pilih-tgl="' + w.esc(h.tgl) + '"' + cek + ' style="width:15px;height:15px;accent-color:#be123c;">') +
+                '<span><strong>' + w.esc(h.tgl) + aktif + '</strong><br><small>' + w.rp(t.total) + ' · ' + t.plg + ' plg</small></span>' +
+              '</label>' +
               '<div style="display:flex;gap:4px;">' +
-                (h.tgl === w.state.reportDate ? '' : '<button type="button" data-buka-tgl="' + w.esc(h.tgl) + '">Buka</button>') +
+                (isAktif ? '' : '<button type="button" data-buka-tgl="' + w.esc(h.tgl) + '">Buka</button>') +
                 '<button type="button" data-ubah-tgl="' + w.esc(h.tgl) + '">Ubah Tgl</button>' +
-                (h.tgl === w.state.reportDate ? '' : '<button type="button" data-hapus-tgl="' + w.esc(h.tgl) + '" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;">Hapus</button>') +
+                (isAktif ? '' : '<button type="button" data-hapus-tgl="' + w.esc(h.tgl) + '" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;">Hapus</button>') +
               '</div>' +
             '</div>';
           }).join('') +
